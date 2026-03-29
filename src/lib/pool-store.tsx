@@ -1,10 +1,5 @@
-import { create } from 'zustand';
-import { SlotPool, PoolMember } from './types';
-
-// Simple zustand-like state with React useState pattern
-// Using a simple context approach instead
-
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { SlotPool, PoolMember } from './types';
 
 interface PoolState {
   pools: SlotPool[];
