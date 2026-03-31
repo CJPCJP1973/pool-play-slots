@@ -206,7 +206,7 @@ export default function PoolDetail() {
                 )}
 
                 <p className={`text-lg font-display font-bold ${sessionBalance >= 0 ? 'text-win' : 'text-loss'}`}>
-                  Session: {sessionBalance >= 0 ? '+' : ''}${sessionBalance.toFixed(2)}
+                  Session: {sessionBalance >= 0 ? '+' : ''}{formatSD(sessionBalance)}
                 </p>
                 <p className="text-xs text-muted-foreground">Spins: {spinCount}</p>
 
