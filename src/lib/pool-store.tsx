@@ -123,8 +123,12 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     ));
   }, []);
 
+  const deletePool = useCallback((poolId: string) => {
+    setPools(prev => prev.filter(pool => pool.id !== poolId));
+  }, []);
+
   return (
-    <PoolContext.Provider value={{ pools, createPool, joinPool, startSession, endSession }}>
+    <PoolContext.Provider value={{ pools, createPool, joinPool, startSession, endSession, deletePool }}>
       {children}
     </PoolContext.Provider>
   );
