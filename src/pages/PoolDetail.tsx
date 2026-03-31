@@ -154,7 +154,7 @@ export default function PoolDetail() {
                       onKeyDown={e => e.key === 'Enter' && handleJoin()}
                     />
                     <Button onClick={handleJoin} className="bg-primary text-primary-foreground shrink-0">
-                      Join ${pool.buyIn}
+                      Join {formatSDShort(pool.buyIn)}
                     </Button>
                   </div>
                 </motion.div>
