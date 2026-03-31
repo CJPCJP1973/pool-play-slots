@@ -8,6 +8,7 @@ import Header from "@/components/Header";
 import Index from "./pages/Index.tsx";
 import CreatePool from "./pages/CreatePool.tsx";
 import PoolDetail from "./pages/PoolDetail.tsx";
+import Admin from "./pages/Admin.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
