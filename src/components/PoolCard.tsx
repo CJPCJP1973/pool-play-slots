@@ -2,6 +2,8 @@ import { SlotPool } from '@/lib/types';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Users, DollarSign, Clock } from 'lucide-react';
+import { formatSDShort } from '@/lib/currency';
+import SpotsPieChart from '@/components/SpotsPieChart';
 
 interface PoolCardProps {
   pool: SlotPool;
