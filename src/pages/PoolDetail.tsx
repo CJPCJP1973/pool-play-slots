@@ -5,7 +5,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import SlotMachine from '@/components/SlotMachine';
+import SpotsPieChart from '@/components/SpotsPieChart';
 import { Users, DollarSign, Trophy, ArrowLeft, UserPlus } from 'lucide-react';
+import { formatSD, formatSDShort } from '@/lib/currency';
 
 export default function PoolDetail() {
   const { id } = useParams<{ id: string }>();
