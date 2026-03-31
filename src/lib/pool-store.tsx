@@ -7,6 +7,7 @@ interface PoolState {
   joinPool: (poolId: string, playerName: string) => void;
   startSession: (poolId: string) => void;
   endSession: (poolId: string, winnings: number) => void;
+  deletePool: (poolId: string) => void;
 }
 
 const generateId = () => Math.random().toString(36).substring(2, 10);
