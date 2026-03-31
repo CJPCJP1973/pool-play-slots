@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { Plus, TrendingUp } from 'lucide-react';
+import { formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 
 export default function Index() {
   const { pools } = usePool();
