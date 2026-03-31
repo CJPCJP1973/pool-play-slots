@@ -14,16 +14,143 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      pool_members: {
+        Row: {
+          buy_in: number
+          id: string
+          joined_at: string
+          pool_id: string
+          user_id: string
+        }
+        Insert: {
+          buy_in: number
+          id?: string
+          joined_at?: string
+          pool_id: string
+          user_id: string
+        }
+        Update: {
+          buy_in?: number
+          id?: string
+          joined_at?: string
+          pool_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pool_members_pool_id_fkey"
+            columns: ["pool_id"]
+            isOneToOne: false
+            referencedRelation: "pools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pools: {
+        Row: {
+          buy_in: number
+          created_at: string
+          creator_id: string
+          ended_at: string | null
+          id: string
+          max_players: number
+          name: string
+          status: string
+          total_pot: number
+          updated_at: string
+          winnings: number
+        }
+        Insert: {
+          buy_in: number
+          created_at?: string
+          creator_id: string
+          ended_at?: string | null
+          id?: string
+          max_players: number
+          name: string
+          status?: string
+          total_pot?: number
+          updated_at?: string
+          winnings?: number
+        }
+        Update: {
+          buy_in?: number
+          created_at?: string
+          creator_id?: string
+          ended_at?: string | null
+          id?: string
+          max_players?: number
+          name?: string
+          status?: string
+          total_pot?: number
+          updated_at?: string
+          winnings?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_emoji: string
+          balance: number
+          created_at: string
+          display_name: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_emoji?: string
+          balance?: number
+          created_at?: string
+          display_name: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_emoji?: string
+          balance?: number
+          created_at?: string
+          display_name?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +277,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const
