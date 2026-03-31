@@ -1,134 +1,158 @@
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import { SlotPool, PoolMember } from './types';
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
-interface PoolState {
-  pools: SlotPool[];
-  createPool: (name: string, buyIn: number, maxPlayers: number, creatorName: string) => string;
-  joinPool: (poolId: string, playerName: string) => void;
-  startSession: (poolId: string) => void;
-  endSession: (poolId: string, winnings: number) => void;
-  deletePool: (poolId: string) => void;
+export interface PoolData {
+  id: string;
+  name: string;
+  creator_id: string;
+  creator_name?: string;
+  buy_in: number;
+  max_players: number;
+  status: 'open' | 'active' | 'completed';
+  total_pot: number;
+  winnings: number;
+  created_at: string;
+  ended_at?: string | null;
+  members: {
+    id: string;
+    user_id: string;
+    display_name: string;
+    avatar_emoji: string;
+    buy_in: number;
+    joined_at: string;
+  }[];
 }
 
-const generateId = () => Math.random().toString(36).substring(2, 10);
-
-const DEMO_POOLS: SlotPool[] = [
-  {
-    id: 'demo-1',
-    name: 'High Rollers Club',
-    creator: 'BigMike',
-    buyIn: 50,
-    maxPlayers: 5,
-    members: [
-      { id: '1', name: 'BigMike', avatar: '🎰', buyIn: 50, joinedAt: new Date() },
-      { id: '2', name: 'LuckyLisa', avatar: '🍀', buyIn: 50, joinedAt: new Date() },
-      { id: '3', name: 'AceKing', avatar: '♠️', buyIn: 50, joinedAt: new Date() },
-    ],
-    status: 'open',
-    totalPot: 150,
-    winnings: 0,
-    createdAt: new Date(Date.now() - 3600000),
-  },
-  {
-    id: 'demo-2',
-    name: 'Penny Spinners',
-    creator: 'SlotQueen',
-    buyIn: 10,
-    maxPlayers: 10,
-    members: [
-      { id: '4', name: 'SlotQueen', avatar: '👑', buyIn: 10, joinedAt: new Date() },
-      { id: '5', name: 'Spinner99', avatar: '🎲', buyIn: 10, joinedAt: new Date() },
-    ],
-    status: 'open',
-    totalPot: 20,
-    winnings: 0,
-    createdAt: new Date(Date.now() - 7200000),
-  },
-  {
-    id: 'demo-3',
-    name: 'Diamond Session',
-    creator: 'VegasVince',
-    buyIn: 100,
-    maxPlayers: 4,
-    members: [
-      { id: '6', name: 'VegasVince', avatar: '💎', buyIn: 100, joinedAt: new Date() },
-      { id: '7', name: 'JackpotJen', avatar: '🌟', buyIn: 100, joinedAt: new Date() },
-      { id: '8', name: 'BettyBets', avatar: '🎯', buyIn: 100, joinedAt: new Date() },
-      { id: '9', name: 'ChipCharlie', avatar: '🪙', buyIn: 100, joinedAt: new Date() },
-    ],
-    status: 'completed',
-    totalPot: 400,
-    winnings: 620,
-    createdAt: new Date(Date.now() - 86400000),
-    endedAt: new Date(Date.now() - 43200000),
-  },
-];
+interface PoolState {
+  pools: PoolData[];
+  loading: boolean;
+  createPool: (name: string, buyIn: number, maxPlayers: number) => Promise<string | null>;
+  joinPool: (poolId: string) => Promise<void>;
+  startSession: (poolId: string) => Promise<void>;
+  endSession: (poolId: string, winnings: number) => Promise<void>;
+  deletePool: (poolId: string) => Promise<void>;
+  refreshPools: () => Promise<void>;
+}
 
 const PoolContext = createContext<PoolState | null>(null);
 
 export function PoolProvider({ children }: { children: ReactNode }) {
-  const [pools, setPools] = useState<SlotPool[]>(DEMO_POOLS);
+  const { user, profile } = useAuth();
+  const [pools, setPools] = useState<PoolData[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const createPool = useCallback((name: string, buyIn: number, maxPlayers: number, creatorName: string) => {
-    const id = generateId();
-    const newPool: SlotPool = {
-      id,
-      name,
-      creator: creatorName,
-      buyIn,
-      maxPlayers,
-      members: [{
-        id: generateId(),
-        name: creatorName,
-        avatar: '🎰',
-        buyIn,
-        joinedAt: new Date(),
-      }],
-      status: 'open',
-      totalPot: buyIn,
-      winnings: 0,
-      createdAt: new Date(),
-    };
-    setPools(prev => [newPool, ...prev]);
-    return id;
-  }, []);
+  const fetchPools = useCallback(async () => {
+    const { data: poolsData } = await supabase
+      .from('pools')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-  const joinPool = useCallback((poolId: string, playerName: string) => {
-    setPools(prev => prev.map(pool => {
-      if (pool.id !== poolId || pool.members.length >= pool.maxPlayers) return pool;
-      const newMember: PoolMember = {
-        id: generateId(),
-        name: playerName,
-        avatar: ['🎲', '🍀', '⭐', '🎯', '🪙', '👑'][Math.floor(Math.random() * 6)],
-        buyIn: pool.buyIn,
-        joinedAt: new Date(),
-      };
-      return {
-        ...pool,
-        members: [...pool.members, newMember],
-        totalPot: pool.totalPot + pool.buyIn,
-      };
+    if (!poolsData) { setLoading(false); return; }
+
+    const poolIds = poolsData.map(p => p.id);
+    const { data: membersData } = await supabase
+      .from('pool_members')
+      .select('*')
+      .in('pool_id', poolIds);
+
+    const memberUserIds = [...new Set((membersData || []).map(m => m.user_id))];
+    const creatorIds = [...new Set(poolsData.map(p => p.creator_id))];
+    const allUserIds = [...new Set([...memberUserIds, ...creatorIds])];
+
+    const { data: profilesData } = await supabase
+      .from('profiles')
+      .select('user_id, display_name, avatar_emoji')
+      .in('user_id', allUserIds);
+
+    const profileMap = new Map((profilesData || []).map(p => [p.user_id, p]));
+
+    const enrichedPools: PoolData[] = poolsData.map(pool => ({
+      ...pool,
+      status: pool.status as PoolData['status'],
+      creator_name: profileMap.get(pool.creator_id)?.display_name || 'Unknown',
+      members: (membersData || [])
+        .filter(m => m.pool_id === pool.id)
+        .map(m => {
+          const prof = profileMap.get(m.user_id);
+          return {
+            ...m,
+            display_name: prof?.display_name || 'Unknown',
+            avatar_emoji: prof?.avatar_emoji || '🎰',
+          };
+        }),
     }));
+
+    setPools(enrichedPools);
+    setLoading(false);
   }, []);
 
-  const startSession = useCallback((poolId: string) => {
-    setPools(prev => prev.map(pool =>
-      pool.id === poolId ? { ...pool, status: 'active' as const } : pool
-    ));
+  useEffect(() => {
+    fetchPools();
+
+    const channel = supabase
+      .channel('pools-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pools' }, () => fetchPools())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_members' }, () => fetchPools())
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [fetchPools]);
+
+  const createPool = useCallback(async (name: string, buyIn: number, maxPlayers: number) => {
+    if (!user) return null;
+
+    const { data: pool, error } = await supabase
+      .from('pools')
+      .insert({ name, buy_in: buyIn, max_players: maxPlayers, creator_id: user.id, total_pot: buyIn })
+      .select()
+      .single();
+
+    if (error || !pool) return null;
+
+    await supabase.from('pool_members').insert({
+      pool_id: pool.id,
+      user_id: user.id,
+      buy_in: buyIn,
+    });
+
+    return pool.id;
+  }, [user]);
+
+  const joinPool = useCallback(async (poolId: string) => {
+    if (!user) return;
+    const pool = pools.find(p => p.id === poolId);
+    if (!pool || pool.members.length >= pool.max_players) return;
+
+    await supabase.from('pool_members').insert({
+      pool_id: poolId,
+      user_id: user.id,
+      buy_in: pool.buy_in,
+    });
+
+    await supabase
+      .from('pools')
+      .update({ total_pot: pool.total_pot + pool.buy_in })
+      .eq('id', poolId);
+  }, [user, pools]);
+
+  const startSession = useCallback(async (poolId: string) => {
+    await supabase.from('pools').update({ status: 'active' }).eq('id', poolId);
   }, []);
 
-  const endSession = useCallback((poolId: string, winnings: number) => {
-    setPools(prev => prev.map(pool =>
-      pool.id === poolId ? { ...pool, status: 'completed' as const, winnings, endedAt: new Date() } : pool
-    ));
+  const endSession = useCallback(async (poolId: string, winnings: number) => {
+    await supabase
+      .from('pools')
+      .update({ status: 'completed', winnings, ended_at: new Date().toISOString() })
+      .eq('id', poolId);
   }, []);
 
-  const deletePool = useCallback((poolId: string) => {
-    setPools(prev => prev.filter(pool => pool.id !== poolId));
+  const deletePool = useCallback(async (poolId: string) => {
+    await supabase.from('pools').delete().eq('id', poolId);
   }, []);
 
   return (
-    <PoolContext.Provider value={{ pools, createPool, joinPool, startSession, endSession, deletePool }}>
+    <PoolContext.Provider value={{ pools, loading, createPool, joinPool, startSession, endSession, deletePool, refreshPools: fetchPools }}>
       {children}
     </PoolContext.Provider>
   );
