@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { Plus, TrendingUp } from 'lucide-react';
+import { formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 
 export default function Index() {
   const { pools } = usePool();
@@ -36,7 +37,7 @@ export default function Index() {
             {[
               { label: 'Pools', value: totalPools },
               { label: 'Active', value: activePools },
-              { label: 'Volume', value: `$${totalVolume}` },
+              { label: 'Volume', value: formatSDShort(totalVolume) },
             ].map(stat => (
               <div key={stat.label} className="text-center">
                 <p className="font-display text-lg font-bold text-foreground">{stat.value}</p>

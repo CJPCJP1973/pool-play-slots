@@ -7,6 +7,7 @@ interface PoolState {
   joinPool: (poolId: string, playerName: string) => void;
   startSession: (poolId: string) => void;
   endSession: (poolId: string, winnings: number) => void;
+  deletePool: (poolId: string) => void;
 }
 
 const generateId = () => Math.random().toString(36).substring(2, 10);
@@ -122,8 +123,12 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     ));
   }, []);
 
+  const deletePool = useCallback((poolId: string) => {
+    setPools(prev => prev.filter(pool => pool.id !== poolId));
+  }, []);
+
   return (
-    <PoolContext.Provider value={{ pools, createPool, joinPool, startSession, endSession }}>
+    <PoolContext.Provider value={{ pools, createPool, joinPool, startSession, endSession, deletePool }}>
       {children}
     </PoolContext.Provider>
   );

@@ -8,6 +8,7 @@ import Header from "@/components/Header";
 import Index from "./pages/Index.tsx";
 import CreatePool from "./pages/CreatePool.tsx";
 import PoolDetail from "./pages/PoolDetail.tsx";
+import Admin from "./pages/Admin.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/create" element={<CreatePool />} />
             <Route path="/pool/:id" element={<PoolDetail />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

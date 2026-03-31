@@ -2,6 +2,8 @@ import { SlotPool } from '@/lib/types';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Users, DollarSign, Clock } from 'lucide-react';
+import { formatSDShort } from '@/lib/currency';
+import SpotsPieChart from '@/components/SpotsPieChart';
 
 interface PoolCardProps {
   pool: SlotPool;
@@ -43,7 +45,7 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
               <DollarSign className="w-3.5 h-3.5 text-primary" />
               <div>
                 <p className="text-xs text-muted-foreground">Buy-in</p>
-                <p className="text-sm font-semibold text-foreground">${pool.buyIn}</p>
+                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.buyIn)}</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -59,18 +61,25 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
               <Clock className="w-3.5 h-3.5 text-primary" />
               <div>
                 <p className="text-xs text-muted-foreground">Pot</p>
-                <p className="text-sm font-semibold text-foreground">${pool.totalPot}</p>
+                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.totalPot)}</p>
               </div>
             </div>
           </div>
 
+          {/* Mini pie chart for open pools */}
+          {pool.status === 'open' && pool.members.length < pool.maxPlayers && (
+            <div className="mt-3 pt-3 border-t border-border">
+              <SpotsPieChart pool={pool} size={80} />
+            </div>
+          )}
+
           {pool.status === 'completed' && (
             <div className={`mt-3 pt-3 border-t border-border text-center ${profit >= 0 ? 'text-win' : 'text-loss'}`}>
               <span className="text-xs font-medium">
-                {profit >= 0 ? '🎉 Profit' : '📉 Loss'}: {profit >= 0 ? '+' : ''}${profit}
+                {profit >= 0 ? '🎉 Profit' : '📉 Loss'}: {profit >= 0 ? '+' : ''}{formatSDShort(profit)}
               </span>
               <span className="text-xs text-muted-foreground ml-2">
-                (${((pool.winnings / pool.members.length)).toFixed(2)}/player)
+                ({formatSDShort(pool.winnings / pool.members.length)}/player)
               </span>
             </div>
           )}

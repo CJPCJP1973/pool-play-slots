@@ -5,7 +5,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import SlotMachine from '@/components/SlotMachine';
+import SpotsPieChart from '@/components/SpotsPieChart';
 import { Users, DollarSign, Trophy, ArrowLeft, UserPlus } from 'lucide-react';
+import { formatSD, formatSDShort } from '@/lib/currency';
 
 export default function PoolDetail() {
   const { id } = useParams<{ id: string }>();
@@ -49,10 +51,10 @@ export default function PoolDetail() {
     if (win) {
       const winAmount = betAmount * multiplier;
       setSessionBalance(prev => prev + winAmount);
-      setLastResult(`🎉 WIN +$${winAmount.toFixed(2)}`);
+      setLastResult(`🎉 WIN +${formatSD(winAmount)}`);
     } else {
       setSessionBalance(prev => prev - betAmount);
-      setLastResult(`💨 No luck (-$${betAmount.toFixed(2)})`);
+      setLastResult(`💨 No luck (-${formatSD(betAmount)})`);
     }
   };
 
@@ -93,7 +95,7 @@ export default function PoolDetail() {
             <div className="grid grid-cols-3 gap-4">
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
                 <DollarSign className="w-4 h-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold text-foreground">${pool.buyIn}</p>
+                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.buyIn)}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Buy-in</p>
               </div>
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
@@ -103,10 +105,18 @@ export default function PoolDetail() {
               </div>
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
                 <Trophy className="w-4 h-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold text-foreground">${pool.totalPot}</p>
+                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.totalPot)}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Total Pot</p>
               </div>
             </div>
+
+            {/* Spots Pie Chart */}
+            {pool.status === 'open' && pool.members.length < pool.maxPlayers && (
+              <div className="mt-4 pt-4 border-t border-border">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider text-center mb-2">Available Spots</p>
+                <SpotsPieChart pool={pool} />
+              </div>
+            )}
           </div>
 
           {/* Members */}
@@ -144,7 +154,7 @@ export default function PoolDetail() {
                       onKeyDown={e => e.key === 'Enter' && handleJoin()}
                     />
                     <Button onClick={handleJoin} className="bg-primary text-primary-foreground shrink-0">
-                      Join ${pool.buyIn}
+                      Join {formatSDShort(pool.buyIn)}
                     </Button>
                   </div>
                 </motion.div>
@@ -169,7 +179,7 @@ export default function PoolDetail() {
                       </span>
                     )}
                   </div>
-                  <span className="text-sm text-muted-foreground">${member.buyIn}</span>
+                  <span className="text-sm text-muted-foreground">{formatSDShort(member.buyIn)}</span>
                 </motion.div>
               ))}
             </div>
@@ -196,7 +206,7 @@ export default function PoolDetail() {
                 )}
 
                 <p className={`text-lg font-display font-bold ${sessionBalance >= 0 ? 'text-win' : 'text-loss'}`}>
-                  Session: {sessionBalance >= 0 ? '+' : ''}${sessionBalance.toFixed(2)}
+                  Session: {sessionBalance >= 0 ? '+' : ''}{formatSD(sessionBalance)}
                 </p>
                 <p className="text-xs text-muted-foreground">Spins: {spinCount}</p>
 
@@ -246,10 +256,10 @@ export default function PoolDetail() {
               <div className="text-center space-y-2">
                 <p className="text-3xl font-display font-bold">
                   <span className={profit >= 0 ? 'text-win' : 'text-loss'}>
-                    {profit >= 0 ? '+' : ''}${profit.toFixed(2)}
+                    {profit >= 0 ? '+' : ''}{formatSD(profit)}
                   </span>
                 </p>
-                <p className="text-muted-foreground text-sm">Total Winnings: ${pool.winnings.toFixed(2)}</p>
+                <p className="text-muted-foreground text-sm">Total Winnings: {formatSD(pool.winnings)}</p>
 
                 <div className="pt-4 border-t border-border mt-4">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Split Per Player</p>
@@ -260,9 +270,9 @@ export default function PoolDetail() {
                         <span className="text-sm text-foreground">{member.name}</span>
                       </div>
                       <span className={`text-sm font-semibold ${perPlayer - member.buyIn >= 0 ? 'text-win' : 'text-loss'}`}>
-                        ${perPlayer.toFixed(2)}
+                        {formatSD(perPlayer)}
                         <span className="text-xs ml-1">
-                          ({perPlayer - member.buyIn >= 0 ? '+' : ''}{(perPlayer - member.buyIn).toFixed(2)})
+                          ({perPlayer - member.buyIn >= 0 ? '+' : ''}{formatSD(perPlayer - member.buyIn)})
                         </span>
                       </span>
                     </div>
