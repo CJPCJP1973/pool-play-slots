@@ -270,9 +270,9 @@ export default function PoolDetail() {
                         <span className="text-sm text-foreground">{member.name}</span>
                       </div>
                       <span className={`text-sm font-semibold ${perPlayer - member.buyIn >= 0 ? 'text-win' : 'text-loss'}`}>
-                        ${perPlayer.toFixed(2)}
+                        {formatSD(perPlayer)}
                         <span className="text-xs ml-1">
-                          ({perPlayer - member.buyIn >= 0 ? '+' : ''}{(perPlayer - member.buyIn).toFixed(2)})
+                          ({perPlayer - member.buyIn >= 0 ? '+' : ''}{formatSD(perPlayer - member.buyIn)})
                         </span>
                       </span>
                     </div>
