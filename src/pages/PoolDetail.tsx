@@ -51,10 +51,10 @@ export default function PoolDetail() {
     if (win) {
       const winAmount = betAmount * multiplier;
       setSessionBalance(prev => prev + winAmount);
-      setLastResult(`🎉 WIN +$${winAmount.toFixed(2)}`);
+      setLastResult(`🎉 WIN +${formatSD(winAmount)}`);
     } else {
       setSessionBalance(prev => prev - betAmount);
-      setLastResult(`💨 No luck (-$${betAmount.toFixed(2)})`);
+      setLastResult(`💨 No luck (-${formatSD(betAmount)})`);
     }
   };
 
