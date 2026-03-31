@@ -179,7 +179,7 @@ export default function PoolDetail() {
                       </span>
                     )}
                   </div>
-                  <span className="text-sm text-muted-foreground">${member.buyIn}</span>
+                  <span className="text-sm text-muted-foreground">{formatSDShort(member.buyIn)}</span>
                 </motion.div>
               ))}
             </div>
