@@ -256,10 +256,10 @@ export default function PoolDetail() {
               <div className="text-center space-y-2">
                 <p className="text-3xl font-display font-bold">
                   <span className={profit >= 0 ? 'text-win' : 'text-loss'}>
-                    {profit >= 0 ? '+' : ''}${profit.toFixed(2)}
+                    {profit >= 0 ? '+' : ''}{formatSD(profit)}
                   </span>
                 </p>
-                <p className="text-muted-foreground text-sm">Total Winnings: ${pool.winnings.toFixed(2)}</p>
+                <p className="text-muted-foreground text-sm">Total Winnings: {formatSD(pool.winnings)}</p>
 
                 <div className="pt-4 border-t border-border mt-4">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Split Per Player</p>
