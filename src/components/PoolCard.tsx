@@ -76,10 +76,10 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
           {pool.status === 'completed' && (
             <div className={`mt-3 pt-3 border-t border-border text-center ${profit >= 0 ? 'text-win' : 'text-loss'}`}>
               <span className="text-xs font-medium">
-                {profit >= 0 ? '🎉 Profit' : '📉 Loss'}: {profit >= 0 ? '+' : ''}${profit}
+                {profit >= 0 ? '🎉 Profit' : '📉 Loss'}: {profit >= 0 ? '+' : ''}{formatSDShort(profit)}
               </span>
               <span className="text-xs text-muted-foreground ml-2">
-                (${((pool.winnings / pool.members.length)).toFixed(2)}/player)
+                ({formatSDShort(pool.winnings / pool.members.length)}/player)
               </span>
             </div>
           )}

@@ -37,7 +37,7 @@ export default function Index() {
             {[
               { label: 'Pools', value: totalPools },
               { label: 'Active', value: activePools },
-              { label: 'Volume', value: `$${totalVolume}` },
+              { label: 'Volume', value: formatSDShort(totalVolume) },
             ].map(stat => (
               <div key={stat.label} className="text-center">
                 <p className="font-display text-lg font-bold text-foreground">{stat.value}</p>
