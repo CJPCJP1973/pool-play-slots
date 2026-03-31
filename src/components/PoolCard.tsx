@@ -45,7 +45,7 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
               <DollarSign className="w-3.5 h-3.5 text-primary" />
               <div>
                 <p className="text-xs text-muted-foreground">Buy-in</p>
-                <p className="text-sm font-semibold text-foreground">${pool.buyIn}</p>
+                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.buyIn)}</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -61,10 +61,17 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
               <Clock className="w-3.5 h-3.5 text-primary" />
               <div>
                 <p className="text-xs text-muted-foreground">Pot</p>
-                <p className="text-sm font-semibold text-foreground">${pool.totalPot}</p>
+                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.totalPot)}</p>
               </div>
             </div>
           </div>
+
+          {/* Mini pie chart for open pools */}
+          {pool.status === 'open' && pool.members.length < pool.maxPlayers && (
+            <div className="mt-3 pt-3 border-t border-border">
+              <SpotsPieChart pool={pool} size={80} />
+            </div>
+          )}
 
           {pool.status === 'completed' && (
             <div className={`mt-3 pt-3 border-t border-border text-center ${profit >= 0 ? 'text-win' : 'text-loss'}`}>
