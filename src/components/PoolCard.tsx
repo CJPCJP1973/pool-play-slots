@@ -1,4 +1,4 @@
-import { SlotPool } from '@/lib/types';
+import { PoolData } from '@/lib/pool-store';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Users, DollarSign, Clock } from 'lucide-react';
@@ -6,7 +6,7 @@ import { formatSDShort } from '@/lib/currency';
 import SpotsPieChart from '@/components/SpotsPieChart';
 
 interface PoolCardProps {
-  pool: SlotPool;
+  pool: PoolData;
   index: number;
 }
 
@@ -18,7 +18,7 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
   };
 
   const status = statusConfig[pool.status];
-  const profit = pool.winnings - pool.totalPot;
+  const profit = pool.winnings - pool.total_pot;
 
   return (
     <motion.div
@@ -33,7 +33,7 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
               <h3 className="font-display text-sm font-semibold tracking-wide text-foreground group-hover:text-gradient-gold transition-colors">
                 {pool.name}
               </h3>
-              <p className="text-xs text-muted-foreground mt-1">by {pool.creator}</p>
+              <p className="text-xs text-muted-foreground mt-1">by {pool.creator_name}</p>
             </div>
             <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider ${status.className}`}>
               {status.label}
@@ -45,7 +45,7 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
               <DollarSign className="w-3.5 h-3.5 text-primary" />
               <div>
                 <p className="text-xs text-muted-foreground">Buy-in</p>
-                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.buyIn)}</p>
+                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.buy_in)}</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -53,7 +53,7 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
               <div>
                 <p className="text-xs text-muted-foreground">Players</p>
                 <p className="text-sm font-semibold text-foreground">
-                  {pool.members.length}/{pool.maxPlayers}
+                  {pool.members.length}/{pool.max_players}
                 </p>
               </div>
             </div>
@@ -61,13 +61,12 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
               <Clock className="w-3.5 h-3.5 text-primary" />
               <div>
                 <p className="text-xs text-muted-foreground">Pot</p>
-                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.totalPot)}</p>
+                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.total_pot)}</p>
               </div>
             </div>
           </div>
 
-          {/* Mini pie chart for open pools */}
-          {pool.status === 'open' && pool.members.length < pool.maxPlayers && (
+          {pool.status === 'open' && pool.members.length < pool.max_players && (
             <div className="mt-3 pt-3 border-t border-border">
               <SpotsPieChart pool={pool} size={80} />
             </div>

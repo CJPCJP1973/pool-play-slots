@@ -1,8 +1,8 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { SlotPool } from '@/lib/types';
+import { PoolData } from '@/lib/pool-store';
 
 interface SpotsPieChartProps {
-  pool: SlotPool;
+  pool: PoolData;
   size?: number;
 }
 
@@ -11,7 +11,7 @@ const AVAILABLE_COLOR = 'hsl(220, 14%, 18%)';
 
 export default function SpotsPieChart({ pool, size = 120 }: SpotsPieChartProps) {
   const filled = pool.members.length;
-  const available = pool.maxPlayers - filled;
+  const available = pool.max_players - filled;
 
   const data = [
     { name: 'Filled', value: filled },

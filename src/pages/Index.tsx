@@ -5,22 +5,21 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { Plus, TrendingUp } from 'lucide-react';
-import { formatSDShort, CURRENCY_NAME } from '@/lib/currency';
+import { formatSDShort } from '@/lib/currency';
 
 export default function Index() {
-  const { pools } = usePool();
+  const { pools, loading } = usePool();
   const [filter, setFilter] = useState<'all' | 'open' | 'active' | 'completed'>('all');
 
   const filtered = pools.filter(p => filter === 'all' || p.status === filter);
 
   const totalPools = pools.length;
   const activePools = pools.filter(p => p.status === 'active').length;
-  const totalVolume = pools.reduce((sum, p) => sum + p.totalPot, 0);
+  const totalVolume = pools.reduce((sum, p) => sum + p.total_pot, 0);
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
       <div className="container max-w-3xl mx-auto">
-        {/* Hero */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -47,7 +46,6 @@ export default function Index() {
           </div>
         </motion.div>
 
-        {/* Actions */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex gap-1">
             {(['all', 'open', 'active', 'completed'] as const).map(f => (
@@ -72,9 +70,12 @@ export default function Index() {
           </Link>
         </div>
 
-        {/* Pool List */}
         <div className="grid gap-3">
-          {filtered.length > 0 ? (
+          {loading ? (
+            <div className="text-center py-16 glass rounded-2xl">
+              <p className="text-muted-foreground text-sm">Loading pools...</p>
+            </div>
+          ) : filtered.length > 0 ? (
             filtered.map((pool, i) => (
               <PoolCard key={pool.id} pool={pool} index={i} />
             ))
