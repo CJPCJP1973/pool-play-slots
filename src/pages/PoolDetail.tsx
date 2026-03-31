@@ -1,22 +1,21 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePool } from '@/lib/pool-store';
+import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import SlotMachine from '@/components/SlotMachine';
 import SpotsPieChart from '@/components/SpotsPieChart';
-import { Users, DollarSign, Trophy, ArrowLeft, UserPlus } from 'lucide-react';
+import { Users, DollarSign, Trophy, ArrowLeft } from 'lucide-react';
 import { formatSD, formatSDShort } from '@/lib/currency';
 
 export default function PoolDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { pools, joinPool, startSession, endSession } = usePool();
+  const { user } = useAuth();
   const pool = pools.find(p => p.id === id);
 
-  const [joinName, setJoinName] = useState('');
-  const [showJoin, setShowJoin] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const [sessionBalance, setSessionBalance] = useState(0);
   const [spinCount, setSpinCount] = useState(0);
@@ -31,11 +30,12 @@ export default function PoolDetail() {
     );
   }
 
-  const handleJoin = () => {
-    if (!joinName.trim()) return;
-    joinPool(pool.id, joinName.trim());
-    setJoinName('');
-    setShowJoin(false);
+  const isMember = user && pool.members.some(m => m.user_id === user.id);
+  const canJoin = user && pool.status === 'open' && !isMember && pool.members.length < pool.max_players;
+  const isCreator = user && pool.creator_id === user.id;
+
+  const handleJoin = async () => {
+    await joinPool(pool.id);
   };
 
   const handleSpin = () => {
@@ -47,7 +47,7 @@ export default function PoolDetail() {
   const handleSpinResult = (symbols: string[], win: boolean, multiplier: number) => {
     setIsSpinning(false);
     setSpinCount(prev => prev + 1);
-    const betAmount = pool.totalPot * 0.05;
+    const betAmount = pool.total_pot * 0.05;
     if (win) {
       const winAmount = betAmount * multiplier;
       setSessionBalance(prev => prev + winAmount);
@@ -58,12 +58,12 @@ export default function PoolDetail() {
     }
   };
 
-  const handleEndSession = () => {
-    const finalWinnings = pool.totalPot + sessionBalance;
-    endSession(pool.id, Math.max(0, finalWinnings));
+  const handleEndSession = async () => {
+    const finalWinnings = pool.total_pot + sessionBalance;
+    await endSession(pool.id, Math.max(0, finalWinnings));
   };
 
-  const profit = pool.winnings - pool.totalPot;
+  const profit = pool.winnings - pool.total_pot;
   const perPlayer = pool.members.length > 0 ? pool.winnings / pool.members.length : 0;
 
   return (
@@ -81,7 +81,7 @@ export default function PoolDetail() {
                 <h1 className="font-display text-xl font-bold text-gradient-gold tracking-wider">
                   {pool.name}
                 </h1>
-                <p className="text-xs text-muted-foreground mt-1">Created by {pool.creator}</p>
+                <p className="text-xs text-muted-foreground mt-1">Created by {pool.creator_name}</p>
               </div>
               <span className={`text-[10px] font-semibold px-3 py-1.5 rounded-full uppercase tracking-wider ${
                 pool.status === 'open' ? 'bg-win/20 text-win' :
@@ -95,23 +95,22 @@ export default function PoolDetail() {
             <div className="grid grid-cols-3 gap-4">
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
                 <DollarSign className="w-4 h-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.buyIn)}</p>
+                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.buy_in)}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Buy-in</p>
               </div>
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
                 <Users className="w-4 h-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold text-foreground">{pool.members.length}/{pool.maxPlayers}</p>
+                <p className="text-lg font-bold text-foreground">{pool.members.length}/{pool.max_players}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Players</p>
               </div>
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
                 <Trophy className="w-4 h-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.totalPot)}</p>
+                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.total_pot)}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Total Pot</p>
               </div>
             </div>
 
-            {/* Spots Pie Chart */}
-            {pool.status === 'open' && pool.members.length < pool.maxPlayers && (
+            {pool.status === 'open' && pool.members.length < pool.max_players && (
               <div className="mt-4 pt-4 border-t border-border">
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider text-center mb-2">Available Spots</p>
                 <SpotsPieChart pool={pool} />
@@ -125,41 +124,16 @@ export default function PoolDetail() {
               <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest">
                 Pool Members
               </h2>
-              {pool.status === 'open' && pool.members.length < pool.maxPlayers && (
+              {canJoin && (
                 <Button
                   size="sm"
-                  variant="outline"
-                  onClick={() => setShowJoin(!showJoin)}
-                  className="text-xs border-primary/30 text-primary hover:bg-primary/10"
+                  onClick={handleJoin}
+                  className="text-xs bg-primary text-primary-foreground hover:bg-gold-glow"
                 >
-                  <UserPlus className="w-3 h-3 mr-1" /> Join
+                  Join {formatSDShort(pool.buy_in)}
                 </Button>
               )}
             </div>
-
-            <AnimatePresence>
-              {showJoin && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  className="overflow-hidden mb-4"
-                >
-                  <div className="flex gap-2">
-                    <Input
-                      value={joinName}
-                      onChange={e => setJoinName(e.target.value)}
-                      placeholder="Your name"
-                      className="bg-secondary border-border"
-                      onKeyDown={e => e.key === 'Enter' && handleJoin()}
-                    />
-                    <Button onClick={handleJoin} className="bg-primary text-primary-foreground shrink-0">
-                      Join {formatSDShort(pool.buyIn)}
-                    </Button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             <div className="space-y-2">
               {pool.members.map((member, i) => (
@@ -171,22 +145,22 @@ export default function PoolDetail() {
                   className="flex items-center justify-between bg-secondary/30 rounded-lg px-4 py-2.5"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-xl">{member.avatar}</span>
-                    <span className="text-sm font-medium text-foreground">{member.name}</span>
-                    {member.name === pool.creator && (
+                    <span className="text-xl">{member.avatar_emoji}</span>
+                    <span className="text-sm font-medium text-foreground">{member.display_name}</span>
+                    {member.user_id === pool.creator_id && (
                       <span className="text-[9px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full uppercase font-semibold">
                         Host
                       </span>
                     )}
                   </div>
-                  <span className="text-sm text-muted-foreground">{formatSDShort(member.buyIn)}</span>
+                  <span className="text-sm text-muted-foreground">{formatSDShort(member.buy_in)}</span>
                 </motion.div>
               ))}
             </div>
           </div>
 
           {/* Slot Machine - Active Session */}
-          {pool.status === 'active' && (
+          {pool.status === 'active' && isMember && (
             <div className="glass rounded-2xl p-6 mb-4">
               <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4 text-center">
                 Session Active
@@ -218,20 +192,22 @@ export default function PoolDetail() {
                   >
                     {isSpinning ? 'SPINNING...' : 'SPIN 🎰'}
                   </Button>
-                  <Button
-                    variant="outline"
-                    onClick={handleEndSession}
-                    className="border-destructive/30 text-destructive hover:bg-destructive/10"
-                  >
-                    End Session
-                  </Button>
+                  {isCreator && (
+                    <Button
+                      variant="outline"
+                      onClick={handleEndSession}
+                      className="border-destructive/30 text-destructive hover:bg-destructive/10"
+                    >
+                      End Session
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
           )}
 
           {/* Start Session */}
-          {pool.status === 'open' && pool.members.length >= 2 && (
+          {pool.status === 'open' && isCreator && pool.members.length >= 2 && (
             <div className="text-center">
               <Button
                 onClick={() => startSession(pool.id)}
@@ -266,13 +242,13 @@ export default function PoolDetail() {
                   {pool.members.map(member => (
                     <div key={member.id} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
                       <div className="flex items-center gap-2">
-                        <span>{member.avatar}</span>
-                        <span className="text-sm text-foreground">{member.name}</span>
+                        <span>{member.avatar_emoji}</span>
+                        <span className="text-sm text-foreground">{member.display_name}</span>
                       </div>
-                      <span className={`text-sm font-semibold ${perPlayer - member.buyIn >= 0 ? 'text-win' : 'text-loss'}`}>
+                      <span className={`text-sm font-semibold ${perPlayer - member.buy_in >= 0 ? 'text-win' : 'text-loss'}`}>
                         {formatSD(perPlayer)}
                         <span className="text-xs ml-1">
-                          ({perPlayer - member.buyIn >= 0 ? '+' : ''}{formatSD(perPlayer - member.buyIn)})
+                          ({perPlayer - member.buy_in >= 0 ? '+' : ''}{formatSD(perPlayer - member.buy_in)})
                         </span>
                       </span>
                     </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePool } from '@/lib/pool-store';
+import { useAuth } from '@/hooks/useAuth';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,16 +11,16 @@ import { DollarSign, Users, Sparkles } from 'lucide-react';
 export default function CreatePool() {
   const navigate = useNavigate();
   const { createPool } = usePool();
+  const { user } = useAuth();
   const [name, setName] = useState('');
   const [buyIn, setBuyIn] = useState('');
   const [maxPlayers, setMaxPlayers] = useState('');
-  const [creatorName, setCreatorName] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !buyIn || !maxPlayers || !creatorName) return;
-    const id = createPool(name, Number(buyIn), Number(maxPlayers), creatorName);
-    navigate(`/pool/${id}`);
+    if (!name || !buyIn || !maxPlayers || !user) return;
+    const id = await createPool(name, Number(buyIn), Number(maxPlayers));
+    if (id) navigate(`/pool/${id}`);
   };
 
   return (
@@ -46,19 +47,6 @@ export default function CreatePool() {
           className="glass rounded-2xl p-6 space-y-5"
         >
           <div className="space-y-2">
-            <Label htmlFor="creatorName" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Your Name
-            </Label>
-            <Input
-              id="creatorName"
-              value={creatorName}
-              onChange={e => setCreatorName(e.target.value)}
-              placeholder="e.g. BigMike"
-              className="bg-secondary border-border focus:border-primary"
-            />
-          </div>
-
-          <div className="space-y-2">
             <Label htmlFor="name" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Pool Name
             </Label>
@@ -77,7 +65,7 @@ export default function CreatePool() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="buyIn" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Buy-in Amount
+                Buy-in (SlotzDollarz)
               </Label>
               <div className="relative">
                 <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
@@ -115,7 +103,7 @@ export default function CreatePool() {
 
           <Button
             type="submit"
-            disabled={!name || !buyIn || !maxPlayers || !creatorName}
+            disabled={!name || !buyIn || !maxPlayers}
             className="w-full font-display tracking-wider text-sm h-12 bg-primary text-primary-foreground hover:bg-gold-glow transition-all glow-gold"
           >
             CREATE POOL 🎰

@@ -1,15 +1,20 @@
 import { usePool } from '@/lib/pool-store';
+import { useAuth } from '@/hooks/useAuth';
 import { motion } from 'framer-motion';
 import { formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 import SpotsPieChart from '@/components/SpotsPieChart';
 import { Shield, Users, DollarSign, Trash2, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 
 export default function Admin() {
   const { pools, deletePool } = usePool();
+  const { isAdmin, loading } = useAuth();
 
-  const totalVolume = pools.reduce((sum, p) => sum + p.totalPot, 0);
+  if (loading) return null;
+  if (!isAdmin) return <Navigate to="/" replace />;
+
+  const totalVolume = pools.reduce((sum, p) => sum + p.total_pot, 0);
   const totalPlayers = pools.reduce((sum, p) => sum + p.members.length, 0);
   const totalWinnings = pools.reduce((sum, p) => sum + p.winnings, 0);
   const openPools = pools.filter(p => p.status === 'open');
@@ -18,7 +23,6 @@ export default function Admin() {
     <div className="min-h-screen pt-24 pb-12 px-4">
       <div className="container max-w-3xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          {/* Admin Header */}
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
               <Shield className="w-5 h-5 text-primary" />
@@ -31,10 +35,9 @@ export default function Admin() {
             </div>
           </div>
 
-          {/* Stats Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
             {[
-              { icon: DollarSign, label: `Total Volume (${CURRENCY_NAME})`, value: formatSDShort(totalVolume) },
+              { icon: DollarSign, label: `Volume (${CURRENCY_NAME})`, value: formatSDShort(totalVolume) },
               { icon: Users, label: 'Total Players', value: totalPlayers },
               { icon: TrendingUp, label: 'Total Winnings', value: formatSDShort(totalWinnings) },
               { icon: Shield, label: 'Total Pools', value: pools.length },
@@ -47,7 +50,6 @@ export default function Admin() {
             ))}
           </div>
 
-          {/* Open Pools Spots Pie Charts */}
           {openPools.length > 0 && (
             <div className="glass rounded-2xl p-6 mb-6">
               <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">
@@ -58,14 +60,13 @@ export default function Admin() {
                   <Link key={pool.id} to={`/pool/${pool.id}`} className="block hover:opacity-80 transition-opacity">
                     <SpotsPieChart pool={pool} size={100} />
                     <p className="text-center text-xs font-medium text-foreground mt-2 truncate">{pool.name}</p>
-                    <p className="text-center text-[10px] text-muted-foreground">{formatSDShort(pool.buyIn)}/spot</p>
+                    <p className="text-center text-[10px] text-muted-foreground">{formatSDShort(pool.buy_in)}/spot</p>
                   </Link>
                 ))}
               </div>
             </div>
           )}
 
-          {/* All Pools Management */}
           <div className="glass rounded-2xl p-6">
             <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">
               Manage Pools
@@ -79,14 +80,10 @@ export default function Admin() {
                   className="flex items-center justify-between bg-secondary/30 rounded-lg px-4 py-3"
                 >
                   <Link to={`/pool/${pool.id}`} className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3">
-                      <div>
-                        <p className="text-sm font-medium text-foreground truncate">{pool.name}</p>
-                        <p className="text-[10px] text-muted-foreground">
-                          {pool.members.length}/{pool.maxPlayers} players · {formatSDShort(pool.totalPot)} pot · {pool.status}
-                        </p>
-                      </div>
-                    </div>
+                    <p className="text-sm font-medium text-foreground truncate">{pool.name}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {pool.members.length}/{pool.max_players} players · {formatSDShort(pool.total_pot)} pot · {pool.status}
+                    </p>
                   </Link>
                   <Button
                     size="sm"
