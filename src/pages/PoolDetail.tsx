@@ -95,7 +95,7 @@ export default function PoolDetail() {
             <div className="grid grid-cols-3 gap-4">
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
                 <DollarSign className="w-4 h-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold text-foreground">${pool.buyIn}</p>
+                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.buyIn)}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Buy-in</p>
               </div>
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
@@ -105,10 +105,18 @@ export default function PoolDetail() {
               </div>
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
                 <Trophy className="w-4 h-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold text-foreground">${pool.totalPot}</p>
+                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.totalPot)}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Total Pot</p>
               </div>
             </div>
+
+            {/* Spots Pie Chart */}
+            {pool.status === 'open' && pool.members.length < pool.maxPlayers && (
+              <div className="mt-4 pt-4 border-t border-border">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider text-center mb-2">Available Spots</p>
+                <SpotsPieChart pool={pool} />
+              </div>
+            )}
           </div>
 
           {/* Members */}
