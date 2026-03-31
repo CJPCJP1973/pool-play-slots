@@ -18,6 +18,7 @@ export default function Header() {
           {[
             { to: '/', label: 'Pools' },
             { to: '/create', label: 'Create' },
+            { to: '/admin', label: '👑 Admin' },
           ].map(({ to, label }) => (
             <Link
               key={to}
