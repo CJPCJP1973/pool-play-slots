@@ -46,7 +46,8 @@ export default function CreatePool() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !buyIn || !maxPlayers || !user) return;
-    const id = await createPool(name, Number(buyIn), Number(maxPlayers));
+    const finalAgent = agent === '__request__' ? `Requested: ${newAgentName}` : agent;
+    const id = await createPool(name, Number(buyIn), Number(maxPlayers), finalAgent || undefined, provider || undefined);
     if (id) navigate(`/pool/${id}`);
   };
 
