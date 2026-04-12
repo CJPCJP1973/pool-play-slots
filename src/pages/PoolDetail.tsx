@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import SlotMachine from '@/components/SlotMachine';
 import SpotsPieChart from '@/components/SpotsPieChart';
-import { Users, DollarSign, Trophy, ArrowLeft } from 'lucide-react';
+import { Users, DollarSign, Trophy, ArrowLeft, ShieldCheck, Globe } from 'lucide-react';
 import { formatSD, formatSDShort } from '@/lib/currency';
 
 export default function PoolDetail() {
@@ -87,6 +87,20 @@ export default function PoolDetail() {
                   {pool.name}
                 </h1>
                 <p className="text-xs text-muted-foreground mt-1">Created by {pool.creator_name}</p>
+                {((pool as any).agent || (pool as any).provider) && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {(pool as any).agent && (
+                      <span className="inline-flex items-center gap-1 text-[10px] bg-primary/15 text-primary px-2 py-0.5 rounded-full">
+                        <ShieldCheck className="w-3 h-3" /> {(pool as any).agent}
+                      </span>
+                    )}
+                    {(pool as any).provider && (
+                      <span className="inline-flex items-center gap-1 text-[10px] bg-accent/15 text-accent-foreground px-2 py-0.5 rounded-full">
+                        <Globe className="w-3 h-3" /> {(pool as any).provider}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
               <span className={`text-[10px] font-semibold px-3 py-1.5 rounded-full uppercase tracking-wider ${
                 pool.status === 'open' ? 'bg-win/20 text-win' :

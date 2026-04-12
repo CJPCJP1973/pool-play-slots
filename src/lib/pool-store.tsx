@@ -12,6 +12,8 @@ export interface PoolData {
   status: 'open' | 'active' | 'completed';
   total_pot: number;
   winnings: number;
+  agent?: string | null;
+  provider?: string | null;
   created_at: string;
   ended_at?: string | null;
   members: {
@@ -27,7 +29,7 @@ export interface PoolData {
 interface PoolState {
   pools: PoolData[];
   loading: boolean;
-  createPool: (name: string, buyIn: number, maxPlayers: number) => Promise<string | null>;
+  createPool: (name: string, buyIn: number, maxPlayers: number, agent?: string, provider?: string) => Promise<string | null>;
   joinPool: (poolId: string) => Promise<void>;
   startSession: (poolId: string) => Promise<void>;
   endSession: (poolId: string, winnings: number) => Promise<void>;
@@ -99,12 +101,12 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     return () => { supabase.removeChannel(channel); };
   }, [fetchPools]);
 
-  const createPool = useCallback(async (name: string, buyIn: number, maxPlayers: number) => {
+  const createPool = useCallback(async (name: string, buyIn: number, maxPlayers: number, agent?: string, provider?: string) => {
     if (!user) return null;
 
     const { data: pool, error } = await supabase
       .from('pools')
-      .insert({ name, buy_in: buyIn, max_players: maxPlayers, creator_id: user.id, total_pot: buyIn })
+      .insert({ name, buy_in: buyIn, max_players: maxPlayers, creator_id: user.id, total_pot: buyIn, agent: agent || null, provider: provider || null } as any)
       .select()
       .single();
 
