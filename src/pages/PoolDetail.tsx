@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePool } from '@/lib/pool-store';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import SlotMachine from '@/components/SlotMachine';
@@ -13,7 +14,7 @@ export default function PoolDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { pools, joinPool, startSession, endSession } = usePool();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const pool = pools.find(p => p.id === id);
 
   const [isSpinning, setIsSpinning] = useState(false);
@@ -35,6 +36,10 @@ export default function PoolDetail() {
   const isCreator = user && pool.creator_id === user.id;
 
   const handleJoin = async () => {
+    if (!profile || profile.balance < pool.buy_in) {
+      navigate('/wallet');
+      return;
+    }
     await joinPool(pool.id);
   };
 
