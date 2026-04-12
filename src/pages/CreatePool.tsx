@@ -6,7 +6,30 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { DollarSign, Users, Sparkles } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DollarSign, Users, Sparkles, ShieldCheck, Globe } from 'lucide-react';
+
+const VERIFIED_AGENTS = [
+  'Select Agent...',
+  'Agent KingSlots',
+  'Agent LuckySpins',
+  'Agent CashFlow',
+  'Agent JackpotJoe',
+  'Agent DiamondHands',
+];
+
+const ONLINE_PROVIDERS = [
+  'Diamond Dragon',
+  'Golden Dragon',
+  'Fire Phoenix',
+  'VBlink',
+  'Riversweeps',
+  'Orion Stars',
+  'Game Vault',
+  'Ultra Panda',
+  'Juwa',
+  'Fire Kirin',
+];
 
 export default function CreatePool() {
   const navigate = useNavigate();
@@ -15,6 +38,10 @@ export default function CreatePool() {
   const [name, setName] = useState('');
   const [buyIn, setBuyIn] = useState('');
   const [maxPlayers, setMaxPlayers] = useState('');
+  const [agent, setAgent] = useState('');
+  const [provider, setProvider] = useState('');
+  const [showRequestAgent, setShowRequestAgent] = useState(false);
+  const [newAgentName, setNewAgentName] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,6 +87,56 @@ export default function CreatePool() {
                 className="bg-secondary border-border focus:border-primary pl-10"
               />
             </div>
+          </div>
+
+          {/* Verified Agent */}
+          <div className="space-y-2">
+            <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+              Verified Agent
+            </Label>
+            <Select value={agent} onValueChange={(v) => { setAgent(v); setShowRequestAgent(false); }}>
+              <SelectTrigger className="bg-secondary border-border">
+                <SelectValue placeholder="Select a verified agent" />
+              </SelectTrigger>
+              <SelectContent>
+                {VERIFIED_AGENTS.map((a) => (
+                  <SelectItem key={a} value={a}>{a}</SelectItem>
+                ))}
+                <SelectItem value="__request__">➕ Request New Agent</SelectItem>
+              </SelectContent>
+            </Select>
+            {agent === '__request__' && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
+                <Input
+                  value={newAgentName}
+                  onChange={e => setNewAgentName(e.target.value)}
+                  placeholder="Enter agent name to request"
+                  className="bg-secondary border-border focus:border-primary mt-2"
+                />
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  Your request will be reviewed by an admin
+                </p>
+              </motion.div>
+            )}
+          </div>
+
+          {/* Online Provider */}
+          <div className="space-y-2">
+            <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-primary" />
+              Online Provider
+            </Label>
+            <Select value={provider} onValueChange={setProvider}>
+              <SelectTrigger className="bg-secondary border-border">
+                <SelectValue placeholder="Select online provider" />
+              </SelectTrigger>
+              <SelectContent>
+                {ONLINE_PROVIDERS.map((p) => (
+                  <SelectItem key={p} value={p}>{p}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
