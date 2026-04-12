@@ -23,6 +23,51 @@ export default function PoolDetail() {
   const [sessionBalance, setSessionBalance] = useState(0);
   const [spinCount, setSpinCount] = useState(0);
   const [lastResult, setLastResult] = useState<string | null>(null);
+  const [screenshots, setScreenshots] = useState<{ type: string; image_url: string; created_at: string }[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const startFileRef = useRef<HTMLInputElement>(null);
+  const endFileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    async function loadScreenshots() {
+      const { data } = await supabase
+        .from('session_screenshots')
+        .select('type, image_url, created_at')
+        .eq('pool_id', id)
+        .order('created_at', { ascending: true }) as { data: any[] | null };
+      if (data) setScreenshots(data);
+    }
+    loadScreenshots();
+
+    const channel = supabase
+      .channel(`screenshots-${id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'session_screenshots', filter: `pool_id=eq.${id}` }, () => loadScreenshots())
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [id]);
+
+  const uploadScreenshot = async (file: File, type: 'start' | 'end') => {
+    if (!user || !id) return;
+    setUploading(true);
+    const filePath = `${id}/${type}-${Date.now()}.${file.name.split('.').pop()}`;
+    const { error: uploadError } = await supabase.storage.from('screenshots').upload(filePath, file);
+    if (uploadError) {
+      toast.error('Upload failed: ' + uploadError.message);
+      setUploading(false);
+      return;
+    }
+    const { data: urlData } = supabase.storage.from('screenshots').getPublicUrl(filePath);
+    await supabase.from('session_screenshots').insert({
+      pool_id: id,
+      uploaded_by: user.id,
+      type,
+      image_url: urlData.publicUrl,
+    } as any);
+    toast.success(`${type === 'start' ? 'Start' : 'End'} screenshot uploaded!`);
+    setUploading(false);
+  };
 
   if (!pool) {
     return (
