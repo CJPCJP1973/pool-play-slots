@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/useAuth";
 import { PoolProvider } from "@/lib/pool-store";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import Index from "./pages/Index.tsx";
 import CreatePool from "./pages/CreatePool.tsx";
 import PoolDetail from "./pages/PoolDetail.tsx";
@@ -28,20 +29,25 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <Header />
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/create" element={<CreatePool />} />
-              <Route path="/pool/:id" element={<PoolDetail />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/wallet" element={<Wallet />} />
-              <Route path="/leaderboard" element={<Leaderboard />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/terms" element={<Terms />} />
-              <Route path="/rules" element={<Rules />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <div className="flex flex-col min-h-screen">
+              <Header />
+              <div className="flex-1">
+                <Routes>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/create" element={<CreatePool />} />
+                  <Route path="/pool/:id" element={<PoolDetail />} />
+                  <Route path="/admin" element={<Admin />} />
+                  <Route path="/auth" element={<Auth />} />
+                  <Route path="/wallet" element={<Wallet />} />
+                  <Route path="/leaderboard" element={<Leaderboard />} />
+                  <Route path="/profile" element={<Profile />} />
+                  <Route path="/terms" element={<Terms />} />
+                  <Route path="/rules" element={<Rules />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </div>
+              <Footer />
+            </div>
           </BrowserRouter>
         </PoolProvider>
       </AuthProvider>
