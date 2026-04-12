@@ -418,7 +418,7 @@ export default function PoolDetail() {
                 ))}
               </div>
             </div>
-          )
+          )}
         </motion.div>
       </div>
     </div>
