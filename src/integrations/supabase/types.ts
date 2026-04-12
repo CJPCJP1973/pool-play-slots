@@ -118,6 +118,42 @@ export type Database = {
         }
         Relationships: []
       }
+      transactions: {
+        Row: {
+          admin_notes: string | null
+          amount: number
+          cash_app_reference: string | null
+          created_at: string
+          id: string
+          status: Database["public"]["Enums"]["transaction_status"]
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          amount: number
+          cash_app_reference?: string | null
+          created_at?: string
+          id?: string
+          status?: Database["public"]["Enums"]["transaction_status"]
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          amount?: number
+          cash_app_reference?: string | null
+          created_at?: string
+          id?: string
+          status?: Database["public"]["Enums"]["transaction_status"]
+          type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -151,6 +187,8 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
+      transaction_status: "pending" | "approved" | "rejected"
+      transaction_type: "deposit" | "withdrawal"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -279,6 +317,8 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "moderator", "user"],
+      transaction_status: ["pending", "approved", "rejected"],
+      transaction_type: ["deposit", "withdrawal"],
     },
   },
 } as const
