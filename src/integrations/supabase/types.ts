@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_requests: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          id: string
+          name: string
+          requested_by: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          requested_by: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          requested_by?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       pool_members: {
         Row: {
           buy_in: number
@@ -121,6 +151,33 @@ export type Database = {
           id?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      session_screenshots: {
+        Row: {
+          created_at: string
+          id: string
+          image_url: string
+          pool_id: string
+          type: string
+          uploaded_by: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_url: string
+          pool_id: string
+          type: string
+          uploaded_by: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_url?: string
+          pool_id?: string
+          type?: string
+          uploaded_by?: string
         }
         Relationships: []
       }
