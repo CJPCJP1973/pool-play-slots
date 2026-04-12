@@ -51,9 +51,17 @@ export default function Header() {
 
           {user ? (
             <div className="flex items-center gap-2 ml-2">
-              <span className="text-xs text-muted-foreground hidden sm:inline">
-                {profile?.display_name}
-              </span>
+              <Link to="/profile" className="text-xs text-muted-foreground hover:text-foreground hidden sm:inline">
+                {profile?.avatar_emoji} {profile?.display_name}
+              </Link>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={signOut}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Sign out
+              </Button>
               <Button
                 size="sm"
                 variant="ghost"
