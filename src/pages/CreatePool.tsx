@@ -127,7 +127,7 @@ export default function CreatePool() {
                 <SelectValue placeholder="Select a verified agent" />
               </SelectTrigger>
               <SelectContent>
-                {VERIFIED_AGENTS.map((a) => (
+                {allAgents.map((a) => (
                   <SelectItem key={a} value={a}>{a}</SelectItem>
                 ))}
                 <SelectItem value="__request__">➕ Request New Agent</SelectItem>
