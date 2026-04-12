@@ -43,11 +43,15 @@ export default function Admin() {
   useEffect(() => {
     if (!isAdmin) return;
     fetchPendingTransactions();
+    fetchAgentRequests();
 
     const channel = supabase
-      .channel('admin-transactions')
+      .channel('admin-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
         fetchPendingTransactions();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'agent_requests' }, () => {
+        fetchAgentRequests();
       })
       .subscribe();
 
