@@ -78,6 +78,24 @@ export default function Admin() {
     }
   }
 
+  async function fetchAgentRequests() {
+    const { data } = await supabase
+      .from('agent_requests')
+      .select('*')
+      .order('created_at', { ascending: true }) as { data: any[] | null };
+
+    if (data) {
+      const userIds = [...new Set(data.map((a: any) => a.requested_by))];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_emoji')
+        .in('user_id', userIds);
+
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]));
+      setAgentRequests(data.map((a: any) => ({ ...a, profile: profileMap.get(a.requested_by) })));
+    }
+  }
+
   async function handleTransaction(txId: string, action: 'approved' | 'rejected') {
     setProcessing(txId);
     const { error } = await supabase
@@ -90,6 +108,22 @@ export default function Admin() {
     } else {
       toast.success(`Transaction ${action}!`);
       fetchPendingTransactions();
+    }
+    setProcessing(null);
+  }
+
+  async function handleAgentRequest(id: string, action: 'approved' | 'rejected') {
+    setProcessing(id);
+    const { error } = await supabase
+      .from('agent_requests')
+      .update({ status: action, admin_notes: adminNotes[id] || null } as any)
+      .eq('id', id);
+
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success(`Agent ${action}!`);
+      fetchAgentRequests();
     }
     setProcessing(null);
   }
