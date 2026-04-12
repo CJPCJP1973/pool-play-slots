@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { lovable } from '@/integrations/lovable/index';
 
 export default function Auth() {
   const { signIn, signUp } = useAuth();
