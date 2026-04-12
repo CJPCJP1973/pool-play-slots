@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { motion } from 'framer-motion';
 import { formatSD, formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 import SpotsPieChart from '@/components/SpotsPieChart';
-import { Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle, Clock, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Link, Navigate } from 'react-router-dom';
