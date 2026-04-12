@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePool } from '@/lib/pool-store';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import SlotMachine from '@/components/SlotMachine';
 import SpotsPieChart from '@/components/SpotsPieChart';
-import { Users, DollarSign, Trophy, ArrowLeft, ShieldCheck, Globe } from 'lucide-react';
+import { Users, DollarSign, Trophy, ArrowLeft, ShieldCheck, Globe, Camera, ImageIcon } from 'lucide-react';
 import { formatSD, formatSDShort } from '@/lib/currency';
+import { toast } from 'sonner';
 
 export default function PoolDetail() {
   const { id } = useParams<{ id: string }>();
