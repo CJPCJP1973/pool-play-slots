@@ -14,7 +14,7 @@ export default function PoolDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { pools, joinPool, startSession, endSession } = usePool();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const pool = pools.find(p => p.id === id);
 
   const [isSpinning, setIsSpinning] = useState(false);
