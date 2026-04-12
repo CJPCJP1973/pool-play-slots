@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 import { lovable } from '@/integrations/lovable/index';
 
 export default function Auth() {
@@ -16,6 +18,9 @@ export default function Auth() {
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [ageVerified, setAgeVerified] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [agreedRules, setAgreedRules] = useState(false);
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
@@ -40,6 +45,12 @@ export default function Auth() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+
+    if (!isLogin && (!ageVerified || !agreedTerms || !agreedRules)) {
+      toast.error('You must verify your age and agree to the terms & rules');
+      setLoading(false);
+      return;
+    }
 
     if (isLogin) {
       const { error } = await signIn(email, password);
@@ -109,9 +120,30 @@ export default function Auth() {
               required
               minLength={6}
             />
+            {!isLogin && (
+              <div className="space-y-3 text-xs">
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <Checkbox checked={ageVerified} onCheckedChange={(v) => setAgeVerified(!!v)} className="mt-0.5" />
+                  <span className="text-muted-foreground">I confirm I am 18 years of age or older</span>
+                </label>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <Checkbox checked={agreedTerms} onCheckedChange={(v) => setAgreedTerms(!!v)} className="mt-0.5" />
+                  <span className="text-muted-foreground">
+                    I agree to the <Link to="/terms" className="text-primary underline" target="_blank">Terms of Service</Link>
+                  </span>
+                </label>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <Checkbox checked={agreedRules} onCheckedChange={(v) => setAgreedRules(!!v)} className="mt-0.5" />
+                  <span className="text-muted-foreground">
+                    I agree to the <Link to="/rules" className="text-primary underline" target="_blank">Site Rules</Link>
+                  </span>
+                </label>
+              </div>
+            )}
+
             <Button
               type="submit"
-              disabled={loading}
+              disabled={loading || (!isLogin ? (!ageVerified || !agreedTerms || !agreedRules) : false)}
               className="w-full font-display tracking-wider bg-primary text-primary-foreground hover:bg-gold-glow glow-gold"
             >
               {loading ? 'Loading...' : isLogin ? 'SIGN IN' : 'CREATE ACCOUNT'}
