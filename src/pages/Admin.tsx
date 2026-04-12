@@ -1,15 +1,83 @@
+import { useState, useEffect } from 'react';
 import { usePool } from '@/lib/pool-store';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { motion } from 'framer-motion';
-import { formatSDShort, CURRENCY_NAME } from '@/lib/currency';
+import { formatSD, formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 import SpotsPieChart from '@/components/SpotsPieChart';
-import { Shield, Users, DollarSign, Trash2, TrendingUp } from 'lucide-react';
+import { Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Link, Navigate } from 'react-router-dom';
+import { toast } from 'sonner';
+
+interface PendingTransaction {
+  id: string;
+  user_id: string;
+  type: 'deposit' | 'withdrawal';
+  amount: number;
+  status: string;
+  cash_app_reference: string | null;
+  created_at: string;
+  profile?: { display_name: string; avatar_emoji: string } | null;
+}
 
 export default function Admin() {
   const { pools, deletePool } = usePool();
   const { isAdmin, loading } = useAuth();
+  const [pendingTxs, setPendingTxs] = useState<PendingTransaction[]>([]);
+  const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
+  const [processing, setProcessing] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    fetchPendingTransactions();
+
+    const channel = supabase
+      .channel('admin-transactions')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
+        fetchPendingTransactions();
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [isAdmin]);
+
+  async function fetchPendingTransactions() {
+    const { data } = await supabase
+      .from('transactions')
+      .select('*')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: true });
+
+    if (data) {
+      // Fetch profiles for each transaction
+      const userIds = [...new Set(data.map(t => t.user_id))];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_emoji')
+        .in('user_id', userIds);
+
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]));
+      setPendingTxs(data.map(t => ({ ...t, profile: profileMap.get(t.user_id) })) as PendingTransaction[]);
+    }
+  }
+
+  async function handleTransaction(txId: string, action: 'approved' | 'rejected') {
+    setProcessing(txId);
+    const { error } = await supabase
+      .from('transactions')
+      .update({ status: action, admin_notes: adminNotes[txId] || null })
+      .eq('id', txId);
+
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success(`Transaction ${action}!`);
+      fetchPendingTransactions();
+    }
+    setProcessing(null);
+  }
 
   if (loading) return null;
   if (!isAdmin) return <Navigate to="/" replace />;
@@ -49,6 +117,69 @@ export default function Admin() {
               </div>
             ))}
           </div>
+
+          {/* Pending Transactions */}
+          {pendingTxs.length > 0 && (
+            <div className="glass rounded-2xl p-6 mb-6 border border-yellow-500/30">
+              <div className="flex items-center gap-2 mb-4">
+                <Clock className="w-4 h-4 text-yellow-500" />
+                <h2 className="font-display text-xs font-semibold text-yellow-500 uppercase tracking-widest">
+                  Pending Transactions ({pendingTxs.length})
+                </h2>
+              </div>
+              <div className="space-y-3">
+                {pendingTxs.map(tx => (
+                  <div key={tx.id} className="bg-secondary/30 rounded-xl p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">{tx.profile?.avatar_emoji || '🎰'}</span>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{tx.profile?.display_name || 'Unknown'}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {new Date(tx.created_at).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className={`text-sm font-bold ${tx.type === 'deposit' ? 'text-green-500' : 'text-orange-500'}`}>
+                          {tx.type === 'deposit' ? '+' : '-'}{formatSD(tx.amount)}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground uppercase">{tx.type}</p>
+                      </div>
+                    </div>
+                    {tx.cash_app_reference && (
+                      <p className="text-[10px] text-muted-foreground mb-2">Cash App: <span className="text-foreground">{tx.cash_app_reference}</span></p>
+                    )}
+                    <Input
+                      placeholder="Admin notes (optional)"
+                      value={adminNotes[tx.id] || ''}
+                      onChange={e => setAdminNotes(prev => ({ ...prev, [tx.id]: e.target.value }))}
+                      className="bg-secondary border-border text-xs mb-2"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        disabled={processing === tx.id}
+                        onClick={() => handleTransaction(tx.id, 'approved')}
+                        className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs"
+                      >
+                        <CheckCircle className="w-3.5 h-3.5 mr-1" /> Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={processing === tx.id}
+                        onClick={() => handleTransaction(tx.id, 'rejected')}
+                        className="flex-1 text-xs"
+                      >
+                        <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {openPools.length > 0 && (
             <div className="glass rounded-2xl p-6 mb-6">
