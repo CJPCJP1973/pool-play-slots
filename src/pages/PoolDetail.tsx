@@ -259,13 +259,45 @@ export default function PoolDetail() {
                     {isSpinning ? 'SPINNING...' : 'SPIN 🎰'}
                   </Button>
                   {isCreator && (
-                    <Button
-                      variant="outline"
-                      onClick={handleEndSession}
-                      className="border-destructive/30 text-destructive hover:bg-destructive/10"
-                    >
-                      End Session
-                    </Button>
+                    <div className="flex flex-col items-center gap-2">
+                      <input
+                        type="file"
+                        ref={endFileRef}
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) uploadScreenshot(file, 'end');
+                        }}
+                      />
+                      {screenshots.filter(s => s.type === 'end').length === 0 ? (
+                        <Button
+                          variant="outline"
+                          disabled={uploading}
+                          onClick={() => endFileRef.current?.click()}
+                          className="border-primary/30 text-primary"
+                        >
+                          <Camera className="w-4 h-4 mr-2" />
+                          {uploading ? 'Uploading...' : 'Upload End Screenshot'}
+                        </Button>
+                      ) : (
+                        <>
+                          <img src={screenshots.filter(s => s.type === 'end').slice(-1)[0]?.image_url} alt="End screenshot" className="rounded-lg max-h-32 border border-border" />
+                          <p className="text-[10px] text-green-500">✓ End screenshot uploaded</p>
+                        </>
+                      )}
+                      <Button
+                        variant="outline"
+                        onClick={handleEndSession}
+                        disabled={screenshots.filter(s => s.type === 'end').length === 0}
+                        className="border-destructive/30 text-destructive hover:bg-destructive/10"
+                      >
+                        End Session
+                      </Button>
+                      {screenshots.filter(s => s.type === 'end').length === 0 && (
+                        <p className="text-[10px] text-muted-foreground">Screenshot required to end session</p>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
