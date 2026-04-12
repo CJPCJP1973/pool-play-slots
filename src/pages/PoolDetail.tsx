@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePool } from '@/lib/pool-store';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import SlotMachine from '@/components/SlotMachine';
 import SpotsPieChart from '@/components/SpotsPieChart';
-import { Users, DollarSign, Trophy, ArrowLeft, ShieldCheck, Globe } from 'lucide-react';
+import { Users, DollarSign, Trophy, ArrowLeft, ShieldCheck, Globe, Camera, ImageIcon } from 'lucide-react';
 import { formatSD, formatSDShort } from '@/lib/currency';
+import { toast } from 'sonner';
 
 export default function PoolDetail() {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +23,51 @@ export default function PoolDetail() {
   const [sessionBalance, setSessionBalance] = useState(0);
   const [spinCount, setSpinCount] = useState(0);
   const [lastResult, setLastResult] = useState<string | null>(null);
+  const [screenshots, setScreenshots] = useState<{ type: string; image_url: string; created_at: string }[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const startFileRef = useRef<HTMLInputElement>(null);
+  const endFileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    async function loadScreenshots() {
+      const { data } = await supabase
+        .from('session_screenshots')
+        .select('type, image_url, created_at')
+        .eq('pool_id', id)
+        .order('created_at', { ascending: true }) as { data: any[] | null };
+      if (data) setScreenshots(data);
+    }
+    loadScreenshots();
+
+    const channel = supabase
+      .channel(`screenshots-${id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'session_screenshots', filter: `pool_id=eq.${id}` }, () => loadScreenshots())
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [id]);
+
+  const uploadScreenshot = async (file: File, type: 'start' | 'end') => {
+    if (!user || !id) return;
+    setUploading(true);
+    const filePath = `${id}/${type}-${Date.now()}.${file.name.split('.').pop()}`;
+    const { error: uploadError } = await supabase.storage.from('screenshots').upload(filePath, file);
+    if (uploadError) {
+      toast.error('Upload failed: ' + uploadError.message);
+      setUploading(false);
+      return;
+    }
+    const { data: urlData } = supabase.storage.from('screenshots').getPublicUrl(filePath);
+    await supabase.from('session_screenshots').insert({
+      pool_id: id,
+      uploaded_by: user.id,
+      type,
+      image_url: urlData.publicUrl,
+    } as any);
+    toast.success(`${type === 'start' ? 'Start' : 'End'} screenshot uploaded!`);
+    setUploading(false);
+  };
 
   if (!pool) {
     return (
@@ -212,28 +259,99 @@ export default function PoolDetail() {
                     {isSpinning ? 'SPINNING...' : 'SPIN 🎰'}
                   </Button>
                   {isCreator && (
-                    <Button
-                      variant="outline"
-                      onClick={handleEndSession}
-                      className="border-destructive/30 text-destructive hover:bg-destructive/10"
-                    >
-                      End Session
-                    </Button>
+                    <div className="flex flex-col items-center gap-2">
+                      <input
+                        type="file"
+                        ref={endFileRef}
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) uploadScreenshot(file, 'end');
+                        }}
+                      />
+                      {screenshots.filter(s => s.type === 'end').length === 0 ? (
+                        <Button
+                          variant="outline"
+                          disabled={uploading}
+                          onClick={() => endFileRef.current?.click()}
+                          className="border-primary/30 text-primary"
+                        >
+                          <Camera className="w-4 h-4 mr-2" />
+                          {uploading ? 'Uploading...' : 'Upload End Screenshot'}
+                        </Button>
+                      ) : (
+                        <>
+                          <img src={screenshots.filter(s => s.type === 'end').slice(-1)[0]?.image_url} alt="End screenshot" className="rounded-lg max-h-32 border border-border" />
+                          <p className="text-[10px] text-green-500">✓ End screenshot uploaded</p>
+                        </>
+                      )}
+                      <Button
+                        variant="outline"
+                        onClick={handleEndSession}
+                        disabled={screenshots.filter(s => s.type === 'end').length === 0}
+                        className="border-destructive/30 text-destructive hover:bg-destructive/10"
+                      >
+                        End Session
+                      </Button>
+                      {screenshots.filter(s => s.type === 'end').length === 0 && (
+                        <p className="text-[10px] text-muted-foreground">Screenshot required to end session</p>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
             </div>
           )}
 
-          {/* Start Session */}
+          {/* Start Session with Screenshot */}
           {pool.status === 'open' && isCreator && pool.members.length >= 2 && (
-            <div className="text-center">
+            <div className="glass rounded-2xl p-6 text-center space-y-4">
+              <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+                Start Session Verification
+              </h2>
+              <p className="text-xs text-muted-foreground">Upload a screenshot of your starting balance before beginning the session</p>
+
+              <input
+                type="file"
+                ref={startFileRef}
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) uploadScreenshot(file, 'start');
+                }}
+              />
+
+              {screenshots.filter(s => s.type === 'start').length > 0 ? (
+                <div className="space-y-2">
+                  {screenshots.filter(s => s.type === 'start').map((s, i) => (
+                    <img key={i} src={s.image_url} alt="Start screenshot" className="rounded-lg max-h-48 mx-auto border border-border" />
+                  ))}
+                  <p className="text-[10px] text-green-500">✓ Start screenshot verified</p>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  disabled={uploading}
+                  onClick={() => startFileRef.current?.click()}
+                  className="border-primary/30 text-primary"
+                >
+                  <Camera className="w-4 h-4 mr-2" />
+                  {uploading ? 'Uploading...' : 'Upload Start Screenshot'}
+                </Button>
+              )}
+
               <Button
                 onClick={() => startSession(pool.id)}
+                disabled={screenshots.filter(s => s.type === 'start').length === 0}
                 className="font-display tracking-wider bg-primary text-primary-foreground hover:bg-gold-glow glow-gold px-10 h-12"
               >
                 START SESSION 🚀
               </Button>
+              {screenshots.filter(s => s.type === 'start').length === 0 && (
+                <p className="text-[10px] text-muted-foreground">Screenshot required to start session</p>
+              )}
             </div>
           )}
 
@@ -275,6 +393,31 @@ export default function PoolDetail() {
                 </div>
               </div>
             </motion.div>
+          )}
+
+          {/* Session Screenshots */}
+          {screenshots.length > 0 && (
+            <div className="glass rounded-2xl p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <ImageIcon className="w-4 h-4 text-primary" />
+                <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+                  Session Screenshots
+                </h2>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {screenshots.map((s, i) => (
+                  <div key={i} className="space-y-1">
+                    <p className="text-[10px] text-muted-foreground uppercase font-semibold">
+                      {s.type === 'start' ? '📸 Start' : '📸 End'}
+                    </p>
+                    <a href={s.image_url} target="_blank" rel="noopener noreferrer">
+                      <img src={s.image_url} alt={`${s.type} screenshot`} className="rounded-lg border border-border w-full object-cover max-h-40 hover:opacity-80 transition-opacity" />
+                    </a>
+                    <p className="text-[9px] text-muted-foreground">{new Date(s.created_at).toLocaleString()}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </motion.div>
       </div>

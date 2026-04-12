@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { motion } from 'framer-motion';
 import { formatSD, formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 import SpotsPieChart from '@/components/SpotsPieChart';
-import { Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle, Clock, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Link, Navigate } from 'react-router-dom';
@@ -22,21 +22,36 @@ interface PendingTransaction {
   profile?: { display_name: string; avatar_emoji: string } | null;
 }
 
+interface AgentRequest {
+  id: string;
+  name: string;
+  requested_by: string;
+  status: string;
+  admin_notes: string | null;
+  created_at: string;
+  profile?: { display_name: string; avatar_emoji: string } | null;
+}
+
 export default function Admin() {
   const { pools, deletePool } = usePool();
   const { isAdmin, loading } = useAuth();
   const [pendingTxs, setPendingTxs] = useState<PendingTransaction[]>([]);
+  const [agentRequests, setAgentRequests] = useState<AgentRequest[]>([]);
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
   const [processing, setProcessing] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAdmin) return;
     fetchPendingTransactions();
+    fetchAgentRequests();
 
     const channel = supabase
-      .channel('admin-transactions')
+      .channel('admin-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
         fetchPendingTransactions();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'agent_requests' }, () => {
+        fetchAgentRequests();
       })
       .subscribe();
 
@@ -63,6 +78,24 @@ export default function Admin() {
     }
   }
 
+  async function fetchAgentRequests() {
+    const { data } = await supabase
+      .from('agent_requests')
+      .select('*')
+      .order('created_at', { ascending: true }) as { data: any[] | null };
+
+    if (data) {
+      const userIds = [...new Set(data.map((a: any) => a.requested_by))];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_emoji')
+        .in('user_id', userIds);
+
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]));
+      setAgentRequests(data.map((a: any) => ({ ...a, profile: profileMap.get(a.requested_by) })));
+    }
+  }
+
   async function handleTransaction(txId: string, action: 'approved' | 'rejected') {
     setProcessing(txId);
     const { error } = await supabase
@@ -75,6 +108,22 @@ export default function Admin() {
     } else {
       toast.success(`Transaction ${action}!`);
       fetchPendingTransactions();
+    }
+    setProcessing(null);
+  }
+
+  async function handleAgentRequest(id: string, action: 'approved' | 'rejected') {
+    setProcessing(id);
+    const { error } = await supabase
+      .from('agent_requests')
+      .update({ status: action, admin_notes: adminNotes[id] || null } as any)
+      .eq('id', id);
+
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success(`Agent ${action}!`);
+      fetchAgentRequests();
     }
     setProcessing(null);
   }
@@ -175,6 +224,71 @@ export default function Admin() {
                         <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
                       </Button>
                     </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Agent Requests */}
+          {agentRequests.length > 0 && (
+            <div className="glass rounded-2xl p-6 mb-6 border border-primary/30">
+              <div className="flex items-center gap-2 mb-4">
+                <ShieldCheck className="w-4 h-4 text-primary" />
+                <h2 className="font-display text-xs font-semibold text-primary uppercase tracking-widest">
+                  Agent Requests ({agentRequests.filter(a => a.status === 'pending').length} pending)
+                </h2>
+              </div>
+              <div className="space-y-3">
+                {agentRequests.map(agent => (
+                  <div key={agent.id} className="bg-secondary/30 rounded-xl p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">{agent.profile?.avatar_emoji || '🎰'}</span>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{agent.name}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            Requested by {agent.profile?.display_name || 'Unknown'} · {new Date(agent.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                      <span className={`text-[10px] font-semibold px-2 py-1 rounded-full uppercase ${
+                        agent.status === 'pending' ? 'bg-primary/20 text-primary' :
+                        agent.status === 'approved' ? 'bg-green-500/20 text-green-500' :
+                        'bg-destructive/20 text-destructive'
+                      }`}>
+                        {agent.status}
+                      </span>
+                    </div>
+                    {agent.status === 'pending' && (
+                      <>
+                        <Input
+                          placeholder="Admin notes (optional)"
+                          value={adminNotes[agent.id] || ''}
+                          onChange={e => setAdminNotes(prev => ({ ...prev, [agent.id]: e.target.value }))}
+                          className="bg-secondary border-border text-xs mb-2"
+                        />
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            disabled={processing === agent.id}
+                            onClick={() => handleAgentRequest(agent.id, 'approved')}
+                            className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs"
+                          >
+                            <CheckCircle className="w-3.5 h-3.5 mr-1" /> Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            disabled={processing === agent.id}
+                            onClick={() => handleAgentRequest(agent.id, 'rejected')}
+                            className="flex-1 text-xs"
+                          >
+                            <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
