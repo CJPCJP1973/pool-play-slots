@@ -9,6 +9,7 @@ export default function Header() {
 
   const navItems = [
     { to: '/', label: 'Pools' },
+    { to: '/leaderboard', label: '🏆' },
     { to: '/create', label: 'Create' },
     ...(user ? [{ to: '/wallet', label: '💰 Wallet' }] : []),
     ...(isAdmin ? [{ to: '/admin', label: '👑 Admin' }] : []),
