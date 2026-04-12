@@ -22,10 +22,21 @@ interface PendingTransaction {
   profile?: { display_name: string; avatar_emoji: string } | null;
 }
 
+interface AgentRequest {
+  id: string;
+  name: string;
+  requested_by: string;
+  status: string;
+  admin_notes: string | null;
+  created_at: string;
+  profile?: { display_name: string; avatar_emoji: string } | null;
+}
+
 export default function Admin() {
   const { pools, deletePool } = usePool();
   const { isAdmin, loading } = useAuth();
   const [pendingTxs, setPendingTxs] = useState<PendingTransaction[]>([]);
+  const [agentRequests, setAgentRequests] = useState<AgentRequest[]>([]);
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
   const [processing, setProcessing] = useState<string | null>(null);
 
