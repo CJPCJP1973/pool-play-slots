@@ -48,6 +48,7 @@ export type Database = {
       }
       pools: {
         Row: {
+          agent: string | null
           buy_in: number
           created_at: string
           creator_id: string
@@ -55,12 +56,14 @@ export type Database = {
           id: string
           max_players: number
           name: string
+          provider: string | null
           status: string
           total_pot: number
           updated_at: string
           winnings: number
         }
         Insert: {
+          agent?: string | null
           buy_in: number
           created_at?: string
           creator_id: string
@@ -68,12 +71,14 @@ export type Database = {
           id?: string
           max_players: number
           name: string
+          provider?: string | null
           status?: string
           total_pot?: number
           updated_at?: string
           winnings?: number
         }
         Update: {
+          agent?: string | null
           buy_in?: number
           created_at?: string
           creator_id?: string
@@ -81,6 +86,7 @@ export type Database = {
           id?: string
           max_players?: number
           name?: string
+          provider?: string | null
           status?: string
           total_pot?: number
           updated_at?: string
