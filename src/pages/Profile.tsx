@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { formatCurrency } from '@/lib/currency';
+import { formatSD } from '@/lib/currency';
 
 const EMOJI_OPTIONS = [
   '🎰', '🃏', '🎲', '🎯', '💎', '🔥', '⚡', '🌟',
@@ -116,7 +116,7 @@ export default function Profile() {
             <CardContent className="pt-6">
               <div className="grid grid-cols-3 gap-4 text-center">
                 <div>
-                  <div className="text-2xl font-bold text-gradient-gold">{formatCurrency(profile.balance)}</div>
+                  <div className="text-2xl font-bold text-gradient-gold">{formatSD(profile.balance)}</div>
                   <div className="text-xs text-muted-foreground">Balance</div>
                 </div>
                 <div>
