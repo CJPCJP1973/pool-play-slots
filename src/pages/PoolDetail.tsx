@@ -394,6 +394,31 @@ export default function PoolDetail() {
               </div>
             </motion.div>
           )}
+
+          {/* Session Screenshots */}
+          {screenshots.length > 0 && (
+            <div className="glass rounded-2xl p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <ImageIcon className="w-4 h-4 text-primary" />
+                <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+                  Session Screenshots
+                </h2>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {screenshots.map((s, i) => (
+                  <div key={i} className="space-y-1">
+                    <p className="text-[10px] text-muted-foreground uppercase font-semibold">
+                      {s.type === 'start' ? '📸 Start' : '📸 End'}
+                    </p>
+                    <a href={s.image_url} target="_blank" rel="noopener noreferrer">
+                      <img src={s.image_url} alt={`${s.type} screenshot`} className="rounded-lg border border-border w-full object-cover max-h-40 hover:opacity-80 transition-opacity" />
+                    </a>
+                    <p className="text-[9px] text-muted-foreground">{new Date(s.created_at).toLocaleString()}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )
         </motion.div>
       </div>
     </div>
