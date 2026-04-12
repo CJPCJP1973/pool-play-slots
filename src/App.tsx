@@ -14,6 +14,8 @@ import Auth from "./pages/Auth.tsx";
 import Wallet from "./pages/Wallet.tsx";
 import Leaderboard from "./pages/Leaderboard.tsx";
 import Profile from "./pages/Profile.tsx";
+import Terms from "./pages/Terms.tsx";
+import Rules from "./pages/Rules.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -36,6 +38,8 @@ const App = () => (
               <Route path="/wallet" element={<Wallet />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/rules" element={<Rules />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
