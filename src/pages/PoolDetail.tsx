@@ -272,15 +272,54 @@ export default function PoolDetail() {
             </div>
           )}
 
-          {/* Start Session */}
+          {/* Start Session with Screenshot */}
           {pool.status === 'open' && isCreator && pool.members.length >= 2 && (
-            <div className="text-center">
+            <div className="glass rounded-2xl p-6 text-center space-y-4">
+              <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+                Start Session Verification
+              </h2>
+              <p className="text-xs text-muted-foreground">Upload a screenshot of your starting balance before beginning the session</p>
+
+              <input
+                type="file"
+                ref={startFileRef}
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) uploadScreenshot(file, 'start');
+                }}
+              />
+
+              {screenshots.filter(s => s.type === 'start').length > 0 ? (
+                <div className="space-y-2">
+                  {screenshots.filter(s => s.type === 'start').map((s, i) => (
+                    <img key={i} src={s.image_url} alt="Start screenshot" className="rounded-lg max-h-48 mx-auto border border-border" />
+                  ))}
+                  <p className="text-[10px] text-green-500">✓ Start screenshot verified</p>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  disabled={uploading}
+                  onClick={() => startFileRef.current?.click()}
+                  className="border-primary/30 text-primary"
+                >
+                  <Camera className="w-4 h-4 mr-2" />
+                  {uploading ? 'Uploading...' : 'Upload Start Screenshot'}
+                </Button>
+              )}
+
               <Button
                 onClick={() => startSession(pool.id)}
+                disabled={screenshots.filter(s => s.type === 'start').length === 0}
                 className="font-display tracking-wider bg-primary text-primary-foreground hover:bg-gold-glow glow-gold px-10 h-12"
               >
                 START SESSION 🚀
               </Button>
+              {screenshots.filter(s => s.type === 'start').length === 0 && (
+                <p className="text-[10px] text-muted-foreground">Screenshot required to start session</p>
+              )}
             </div>
           )}
 
