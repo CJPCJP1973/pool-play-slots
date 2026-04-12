@@ -44,10 +44,34 @@ export default function CreatePool() {
   const [provider, setProvider] = useState('');
   const [showRequestAgent, setShowRequestAgent] = useState(false);
   const [newAgentName, setNewAgentName] = useState('');
+  const [approvedAgents, setApprovedAgents] = useState<string[]>([]);
+
+  useEffect(() => {
+    async function loadApprovedAgents() {
+      const { data } = await supabase
+        .from('agent_requests')
+        .select('name')
+        .eq('status', 'approved') as { data: any[] | null };
+      if (data) setApprovedAgents(data.map((a: any) => a.name));
+    }
+    loadApprovedAgents();
+  }, []);
+
+  const allAgents = [...VERIFIED_AGENTS, ...approvedAgents.filter(a => !VERIFIED_AGENTS.includes(a))];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !buyIn || !maxPlayers || !user) return;
+
+    // If requesting a new agent, save to agent_requests table
+    if (agent === '__request__' && newAgentName.trim()) {
+      await supabase.from('agent_requests').insert({
+        name: newAgentName.trim(),
+        requested_by: user.id,
+      } as any);
+      toast.success('Agent request submitted for review!');
+    }
+
     const finalAgent = agent === '__request__' ? `Requested: ${newAgentName}` : agent;
     const id = await createPool(name, Number(buyIn), Number(maxPlayers), finalAgent || undefined, provider || undefined);
     if (id) navigate(`/pool/${id}`);
