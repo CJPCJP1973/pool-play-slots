@@ -237,7 +237,24 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_profiles: {
+        Row: {
+          avatar_emoji: string | null
+          display_name: string | null
+          user_id: string | null
+        }
+        Insert: {
+          avatar_emoji?: string | null
+          display_name?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          avatar_emoji?: string | null
+          display_name?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {
@@ -247,6 +264,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      join_pool: { Args: { _pool_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
