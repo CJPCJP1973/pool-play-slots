@@ -54,6 +54,7 @@ export default function Admin() {
 
   // God Mode state
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+  const [newAgentName, setNewAgentName] = useState('');
   const [editingBalance, setEditingBalance] = useState<string | null>(null);
   const [newBalance, setNewBalance] = useState('');
   const [viewingUser, setViewingUser] = useState<string | null>(null);
