@@ -63,7 +63,7 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     const allUserIds = [...new Set([...memberUserIds, ...creatorIds])];
 
     const { data: profilesData } = await supabase
-      .from('profiles')
+      .from('public_profiles')
       .select('user_id, display_name, avatar_emoji')
       .in('user_id', allUserIds);
 
