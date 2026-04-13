@@ -123,20 +123,13 @@ export function PoolProvider({ children }: { children: ReactNode }) {
 
   const joinPool = useCallback(async (poolId: string) => {
     if (!user) return;
-    const pool = pools.find(p => p.id === poolId);
-    if (!pool || pool.members.length >= pool.max_players) return;
 
-    await supabase.from('pool_members').insert({
-      pool_id: poolId,
-      user_id: user.id,
-      buy_in: pool.buy_in,
-    });
-
-    await supabase
-      .from('pools')
-      .update({ total_pot: pool.total_pot + pool.buy_in })
-      .eq('id', poolId);
-  }, [user, pools]);
+    const { error } = await supabase.rpc('join_pool', { _pool_id: poolId });
+    if (error) {
+      console.error('Failed to join pool:', error.message);
+      throw new Error(error.message);
+    }
+  }, [user]);
 
   const startSession = useCallback(async (poolId: string) => {
     await supabase.from('pools').update({ status: 'active' }).eq('id', poolId);
