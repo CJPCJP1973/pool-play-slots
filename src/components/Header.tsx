@@ -1,16 +1,23 @@
 import { Link, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
+import { Menu } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export default function Header() {
   const location = useLocation();
   const { user, profile, isAdmin, signOut } = useAuth();
 
   const navItems = [
-    { to: '/', label: 'Pools' },
-    { to: '/leaderboard', label: '🏆' },
-    { to: '/create', label: 'Create' },
+    { to: '/', label: '🎰 Pools' },
+    { to: '/leaderboard', label: '🏆 Leaderboard' },
+    { to: '/create', label: '➕ Create Pool' },
     ...(user ? [{ to: '/wallet', label: '💰 Wallet' }] : []),
     ...(isAdmin ? [{ to: '/admin', label: '👑 Admin' }] : []),
   ];
@@ -25,60 +32,49 @@ export default function Header() {
           </span>
         </Link>
 
-        <div className="flex items-center gap-2">
-          <nav className="flex items-center gap-1">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon" variant="ghost" className="text-muted-foreground">
+              <Menu className="w-5 h-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            {user && profile && (
+              <>
+                <DropdownMenuItem asChild>
+                  <Link to="/profile" className="w-full cursor-pointer">
+                    {profile.avatar_emoji} {profile.display_name}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             {navItems.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className={`relative px-3 py-2 text-xs font-medium rounded-lg transition-colors ${
-                  location.pathname === to
-                    ? 'text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {label}
-                {location.pathname === to && (
-                  <motion.div
-                    layoutId="nav-indicator"
-                    className="absolute inset-0 rounded-lg bg-primary/10 border border-primary/20"
-                    transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }}
-                  />
-                )}
-              </Link>
+              <DropdownMenuItem key={to} asChild>
+                <Link
+                  to={to}
+                  className={`w-full cursor-pointer ${
+                    location.pathname === to ? 'text-primary font-semibold' : ''
+                  }`}
+                >
+                  {label}
+                </Link>
+              </DropdownMenuItem>
             ))}
-          </nav>
-
-          {user ? (
-            <div className="flex items-center gap-2 ml-2">
-              <Link to="/profile" className="text-xs text-muted-foreground hover:text-foreground hidden sm:inline">
-                {profile?.avatar_emoji} {profile?.display_name}
-              </Link>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={signOut}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                Sign out
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={signOut}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                Sign out
-              </Button>
-            </div>
-          ) : (
-            <Link to="/auth">
-              <Button size="sm" className="text-xs bg-primary text-primary-foreground hover:bg-gold-glow ml-2">
-                Sign in
-              </Button>
-            </Link>
-          )}
-        </div>
+            <DropdownMenuSeparator />
+            {user ? (
+              <DropdownMenuItem onClick={signOut} className="cursor-pointer">
+                🚪 Sign out
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem asChild>
+                <Link to="/auth" className="w-full cursor-pointer">
+                  🔑 Sign in
+                </Link>
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );
