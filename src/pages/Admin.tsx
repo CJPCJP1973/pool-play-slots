@@ -154,6 +154,14 @@ export default function Admin() {
     setProcessing(null);
   }
 
+  async function handleDeleteAgent(id: string) {
+    setProcessing(id);
+    const { error } = await supabase.from('agent_requests').delete().eq('id', id);
+    if (error) toast.error(error.message);
+    else { toast.success('Agent deleted!'); fetchAgentRequests(); }
+    setProcessing(null);
+  }
+
   async function handleAddAgent() {
     const name = newAgentName.trim();
     if (!name) { toast.error('Enter an agent name'); return; }
