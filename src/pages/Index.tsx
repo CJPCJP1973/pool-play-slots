@@ -46,28 +46,28 @@ export default function Index() {
           </div>
         </motion.div>
 
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex gap-1">
-            {(['all', 'open', 'active', 'completed'] as const).map(f => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                  filter === f
-                    ? 'bg-primary/20 text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {f.charAt(0).toUpperCase() + f.slice(1)}
-              </button>
-            ))}
-          </div>
-
+        <div className="flex justify-center mb-6">
           <Link to="/create">
             <Button size="sm" className="font-display text-xs tracking-wider bg-primary text-primary-foreground hover:bg-gold-glow glow-gold">
               <Plus className="w-3.5 h-3.5 mr-1" /> New Pool
             </Button>
           </Link>
+        </div>
+
+        <div className="flex justify-center gap-1 mb-6">
+          {(['all', 'open', 'active', 'completed'] as const).map(f => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                filter === f
+                  ? 'bg-primary/20 text-primary'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {f.charAt(0).toUpperCase() + f.slice(1)}
+            </button>
+          ))}
         </div>
 
         <div className="grid gap-3">
