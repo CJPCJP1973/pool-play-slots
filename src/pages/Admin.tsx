@@ -54,6 +54,7 @@ export default function Admin() {
 
   // God Mode state
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+  const [newAgentName, setNewAgentName] = useState('');
   const [editingBalance, setEditingBalance] = useState<string | null>(null);
   const [newBalance, setNewBalance] = useState('');
   const [viewingUser, setViewingUser] = useState<string | null>(null);
@@ -150,6 +151,18 @@ export default function Admin() {
 
     if (error) toast.error(error.message);
     else { toast.success(`Agent ${action}!`); fetchAgentRequests(); }
+    setProcessing(null);
+  }
+
+  async function handleAddAgent() {
+    const name = newAgentName.trim();
+    if (!name) { toast.error('Enter an agent name'); return; }
+    setProcessing('add-agent');
+    const { error } = await supabase
+      .from('agent_requests')
+      .insert({ name, requested_by: user!.id, status: 'approved' } as any);
+    if (error) toast.error(error.message);
+    else { toast.success(`Agent "${name}" added!`); setNewAgentName(''); fetchAgentRequests(); }
     setProcessing(null);
   }
 
@@ -536,6 +549,23 @@ export default function Admin() {
 
             {/* AGENTS TAB */}
             <TabsContent value="agents">
+              {/* Add Agent Form */}
+              <div className="glass rounded-xl p-4 mb-4 border border-primary/20">
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">Add New Agent</h3>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Agent name..."
+                    value={newAgentName}
+                    onChange={e => setNewAgentName(e.target.value)}
+                    className="bg-secondary border-border text-xs"
+                    onKeyDown={e => e.key === 'Enter' && handleAddAgent()}
+                  />
+                  <Button size="sm" disabled={processing === 'add-agent' || !newAgentName.trim()} onClick={handleAddAgent} className="text-xs bg-primary text-primary-foreground shrink-0">
+                    + Add
+                  </Button>
+                </div>
+              </div>
+
               {agentRequests.length > 0 ? (
                 <div className="space-y-3">
                   {agentRequests.map(agent => (
