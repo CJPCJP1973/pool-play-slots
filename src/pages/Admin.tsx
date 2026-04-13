@@ -154,6 +154,18 @@ export default function Admin() {
     setProcessing(null);
   }
 
+  async function handleAddAgent() {
+    const name = newAgentName.trim();
+    if (!name) { toast.error('Enter an agent name'); return; }
+    setProcessing('add-agent');
+    const { error } = await supabase
+      .from('agent_requests')
+      .insert({ name, requested_by: user!.id, status: 'approved' } as any);
+    if (error) toast.error(error.message);
+    else { toast.success(`Agent "${name}" added!`); setNewAgentName(''); fetchAgentRequests(); }
+    setProcessing(null);
+  }
+
   async function handleSetBalance(userId: string) {
     const val = parseFloat(newBalance);
     if (isNaN(val) || val < 0) { toast.error('Invalid balance'); return; }
