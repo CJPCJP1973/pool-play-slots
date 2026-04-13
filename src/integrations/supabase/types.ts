@@ -257,6 +257,11 @@ export type Database = {
       }
     }
     Functions: {
+      admin_remove_member: { Args: { _member_id: string }; Returns: undefined }
+      admin_set_balance: {
+        Args: { _new_balance: number; _user_id: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

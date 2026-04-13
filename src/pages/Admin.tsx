@@ -5,9 +5,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { motion } from 'framer-motion';
 import { formatSD, formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 import SpotsPieChart from '@/components/SpotsPieChart';
-import { Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle, Clock, ShieldCheck } from 'lucide-react';
+import {
+  Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle,
+  Clock, ShieldCheck, Crown, Eye, Edit3, UserMinus, Save, X
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link, Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -32,18 +36,37 @@ interface AgentRequest {
   profile?: { display_name: string; avatar_emoji: string } | null;
 }
 
+interface UserProfile {
+  user_id: string;
+  display_name: string;
+  avatar_emoji: string;
+  balance: number;
+  created_at: string;
+}
+
 export default function Admin() {
   const { pools, deletePool } = usePool();
-  const { isAdmin, loading } = useAuth();
+  const { isAdmin, loading, user } = useAuth();
   const [pendingTxs, setPendingTxs] = useState<PendingTransaction[]>([]);
   const [agentRequests, setAgentRequests] = useState<AgentRequest[]>([]);
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
   const [processing, setProcessing] = useState<string | null>(null);
 
+  // God Mode state
+  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+  const [editingBalance, setEditingBalance] = useState<string | null>(null);
+  const [newBalance, setNewBalance] = useState('');
+  const [viewingUser, setViewingUser] = useState<string | null>(null);
+  const [userPools, setUserPools] = useState<any[]>([]);
+  const [userTxs, setUserTxs] = useState<any[]>([]);
+  const [editingPool, setEditingPool] = useState<string | null>(null);
+  const [poolEdits, setPoolEdits] = useState<Record<string, any>>({});
+
   useEffect(() => {
     if (!isAdmin) return;
     fetchPendingTransactions();
     fetchAgentRequests();
+    fetchAllUsers();
 
     const channel = supabase
       .channel('admin-realtime')
@@ -52,6 +75,9 @@ export default function Admin() {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'agent_requests' }, () => {
         fetchAgentRequests();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+        fetchAllUsers();
       })
       .subscribe();
 
@@ -66,7 +92,6 @@ export default function Admin() {
       .order('created_at', { ascending: true });
 
     if (data) {
-      // Fetch profiles for each transaction
       const userIds = [...new Set(data.map(t => t.user_id))];
       const { data: profiles } = await supabase
         .from('profiles')
@@ -96,6 +121,14 @@ export default function Admin() {
     }
   }
 
+  async function fetchAllUsers() {
+    const { data } = await supabase
+      .from('profiles')
+      .select('user_id, display_name, avatar_emoji, balance, created_at')
+      .order('created_at', { ascending: false });
+    if (data) setAllUsers(data);
+  }
+
   async function handleTransaction(txId: string, action: 'approved' | 'rejected') {
     setProcessing(txId);
     const { error } = await supabase
@@ -103,12 +136,8 @@ export default function Admin() {
       .update({ status: action, admin_notes: adminNotes[txId] || null })
       .eq('id', txId);
 
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success(`Transaction ${action}!`);
-      fetchPendingTransactions();
-    }
+    if (error) toast.error(error.message);
+    else { toast.success(`Transaction ${action}!`); fetchPendingTransactions(); }
     setProcessing(null);
   }
 
@@ -119,12 +148,62 @@ export default function Admin() {
       .update({ status: action, admin_notes: adminNotes[id] || null } as any)
       .eq('id', id);
 
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success(`Agent ${action}!`);
-      fetchAgentRequests();
-    }
+    if (error) toast.error(error.message);
+    else { toast.success(`Agent ${action}!`); fetchAgentRequests(); }
+    setProcessing(null);
+  }
+
+  async function handleSetBalance(userId: string) {
+    const val = parseFloat(newBalance);
+    if (isNaN(val) || val < 0) { toast.error('Invalid balance'); return; }
+    setProcessing(userId);
+    const { error } = await supabase.rpc('admin_set_balance', { _user_id: userId, _new_balance: val });
+    if (error) toast.error(error.message);
+    else { toast.success('Balance updated!'); fetchAllUsers(); }
+    setEditingBalance(null);
+    setNewBalance('');
+    setProcessing(null);
+  }
+
+  async function viewUserDetails(userId: string) {
+    setViewingUser(userId);
+    // Fetch user's pools
+    const { data: memberData } = await supabase
+      .from('pool_members')
+      .select('*, pools(*)')
+      .eq('user_id', userId);
+    setUserPools(memberData || []);
+
+    // Fetch user's transactions
+    const { data: txData } = await supabase
+      .from('transactions')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    setUserTxs(txData || []);
+  }
+
+  async function handleRemoveMember(memberId: string) {
+    setProcessing(memberId);
+    const { error } = await supabase.rpc('admin_remove_member', { _member_id: memberId });
+    if (error) toast.error(error.message);
+    else { toast.success('Member removed & buy-in refunded!'); if (viewingUser) viewUserDetails(viewingUser); }
+    setProcessing(null);
+  }
+
+  async function handleUpdatePool(poolId: string) {
+    const edits = poolEdits[poolId];
+    if (!edits) return;
+    setProcessing(poolId);
+    const updateData: any = {};
+    if (edits.status) updateData.status = edits.status;
+    if (edits.winnings !== undefined) updateData.winnings = parseFloat(edits.winnings);
+    if (edits.name) updateData.name = edits.name;
+
+    const { error } = await supabase.from('pools').update(updateData).eq('id', poolId);
+    if (error) toast.error(error.message);
+    else { toast.success('Pool updated!'); setEditingPool(null); setPoolEdits(prev => { const n = { ...prev }; delete n[poolId]; return n; }); }
     setProcessing(null);
   }
 
@@ -135,6 +214,7 @@ export default function Admin() {
   const totalPlayers = pools.reduce((sum, p) => sum + p.members.length, 0);
   const totalWinnings = pools.reduce((sum, p) => sum + p.winnings, 0);
   const openPools = pools.filter(p => p.status === 'open');
+  const viewedUser = allUsers.find(u => u.user_id === viewingUser);
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
@@ -142,20 +222,21 @@ export default function Admin() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-              <Shield className="w-5 h-5 text-primary" />
+              <Crown className="w-5 h-5 text-primary" />
             </div>
             <div>
               <h1 className="font-display text-xl font-bold text-gradient-gold tracking-wider">
-                ADMIN PANEL
+                GOD MODE
               </h1>
-              <p className="text-xs text-muted-foreground">Welcome, Admin 👑</p>
+              <p className="text-xs text-muted-foreground">Full control. Handle with care. 👑</p>
             </div>
           </div>
 
+          {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
             {[
               { icon: DollarSign, label: `Volume (${CURRENCY_NAME})`, value: formatSDShort(totalVolume) },
-              { icon: Users, label: 'Total Players', value: totalPlayers },
+              { icon: Users, label: 'Total Players', value: allUsers.length },
               { icon: TrendingUp, label: 'Total Winnings', value: formatSDShort(totalWinnings) },
               { icon: Shield, label: 'Total Pools', value: pools.length },
             ].map(stat => (
@@ -167,184 +248,343 @@ export default function Admin() {
             ))}
           </div>
 
-          {/* Pending Transactions */}
-          {pendingTxs.length > 0 && (
-            <div className="glass rounded-2xl p-6 mb-6 border border-yellow-500/30">
-              <div className="flex items-center gap-2 mb-4">
-                <Clock className="w-4 h-4 text-yellow-500" />
-                <h2 className="font-display text-xs font-semibold text-yellow-500 uppercase tracking-widest">
-                  Pending Transactions ({pendingTxs.length})
-                </h2>
-              </div>
-              <div className="space-y-3">
-                {pendingTxs.map(tx => (
-                  <div key={tx.id} className="bg-secondary/30 rounded-xl p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">{tx.profile?.avatar_emoji || '🎰'}</span>
-                        <div>
-                          <p className="text-sm font-medium text-foreground">{tx.profile?.display_name || 'Unknown'}</p>
-                          <p className="text-[10px] text-muted-foreground">
-                            {new Date(tx.created_at).toLocaleString()}
+          <Tabs defaultValue="transactions" className="w-full">
+            <TabsList className="w-full grid grid-cols-4 mb-4">
+              <TabsTrigger value="transactions" className="text-xs">
+                💸 Txns {pendingTxs.length > 0 && `(${pendingTxs.length})`}
+              </TabsTrigger>
+              <TabsTrigger value="users" className="text-xs">👥 Users</TabsTrigger>
+              <TabsTrigger value="pools" className="text-xs">🎰 Pools</TabsTrigger>
+              <TabsTrigger value="agents" className="text-xs">🤖 Agents</TabsTrigger>
+            </TabsList>
+
+            {/* TRANSACTIONS TAB */}
+            <TabsContent value="transactions">
+              {pendingTxs.length > 0 ? (
+                <div className="space-y-3">
+                  {pendingTxs.map(tx => (
+                    <div key={tx.id} className="glass rounded-xl p-4 border border-yellow-500/30">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">{tx.profile?.avatar_emoji || '🎰'}</span>
+                          <div>
+                            <p className="text-sm font-medium text-foreground">{tx.profile?.display_name || 'Unknown'}</p>
+                            <p className="text-[10px] text-muted-foreground">{new Date(tx.created_at).toLocaleString()}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className={`text-sm font-bold ${tx.type === 'deposit' ? 'text-green-500' : 'text-orange-500'}`}>
+                            {tx.type === 'deposit' ? '+' : '-'}{formatSD(tx.amount)}
                           </p>
+                          <p className="text-[10px] text-muted-foreground uppercase">{tx.type}</p>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className={`text-sm font-bold ${tx.type === 'deposit' ? 'text-green-500' : 'text-orange-500'}`}>
-                          {tx.type === 'deposit' ? '+' : '-'}{formatSD(tx.amount)}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground uppercase">{tx.type}</p>
+                      {tx.cash_app_reference && (
+                        <p className="text-[10px] text-muted-foreground mb-2">Cash App: <span className="text-foreground">{tx.cash_app_reference}</span></p>
+                      )}
+                      <Input
+                        placeholder="Admin notes (optional)"
+                        value={adminNotes[tx.id] || ''}
+                        onChange={e => setAdminNotes(prev => ({ ...prev, [tx.id]: e.target.value }))}
+                        className="bg-secondary border-border text-xs mb-2"
+                      />
+                      <div className="flex gap-2">
+                        <Button size="sm" disabled={processing === tx.id} onClick={() => handleTransaction(tx.id, 'approved')} className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs">
+                          <CheckCircle className="w-3.5 h-3.5 mr-1" /> Approve
+                        </Button>
+                        <Button size="sm" variant="destructive" disabled={processing === tx.id} onClick={() => handleTransaction(tx.id, 'rejected')} className="flex-1 text-xs">
+                          <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
+                        </Button>
                       </div>
                     </div>
-                    {tx.cash_app_reference && (
-                      <p className="text-[10px] text-muted-foreground mb-2">Cash App: <span className="text-foreground">{tx.cash_app_reference}</span></p>
-                    )}
-                    <Input
-                      placeholder="Admin notes (optional)"
-                      value={adminNotes[tx.id] || ''}
-                      onChange={e => setAdminNotes(prev => ({ ...prev, [tx.id]: e.target.value }))}
-                      className="bg-secondary border-border text-xs mb-2"
-                    />
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        disabled={processing === tx.id}
-                        onClick={() => handleTransaction(tx.id, 'approved')}
-                        className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs"
-                      >
-                        <CheckCircle className="w-3.5 h-3.5 mr-1" /> Approve
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        disabled={processing === tx.id}
-                        onClick={() => handleTransaction(tx.id, 'rejected')}
-                        className="flex-1 text-xs"
-                      >
-                        <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Agent Requests */}
-          {agentRequests.length > 0 && (
-            <div className="glass rounded-2xl p-6 mb-6 border border-primary/30">
-              <div className="flex items-center gap-2 mb-4">
-                <ShieldCheck className="w-4 h-4 text-primary" />
-                <h2 className="font-display text-xs font-semibold text-primary uppercase tracking-widest">
-                  Agent Requests ({agentRequests.filter(a => a.status === 'pending').length} pending)
-                </h2>
-              </div>
-              <div className="space-y-3">
-                {agentRequests.map(agent => (
-                  <div key={agent.id} className="bg-secondary/30 rounded-xl p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">{agent.profile?.avatar_emoji || '🎰'}</span>
-                        <div>
-                          <p className="text-sm font-medium text-foreground">{agent.name}</p>
-                          <p className="text-[10px] text-muted-foreground">
-                            Requested by {agent.profile?.display_name || 'Unknown'} · {new Date(agent.created_at).toLocaleDateString()}
-                          </p>
-                        </div>
-                      </div>
-                      <span className={`text-[10px] font-semibold px-2 py-1 rounded-full uppercase ${
-                        agent.status === 'pending' ? 'bg-primary/20 text-primary' :
-                        agent.status === 'approved' ? 'bg-green-500/20 text-green-500' :
-                        'bg-destructive/20 text-destructive'
-                      }`}>
-                        {agent.status}
-                      </span>
-                    </div>
-                    {agent.status === 'pending' && (
-                      <>
-                        <Input
-                          placeholder="Admin notes (optional)"
-                          value={adminNotes[agent.id] || ''}
-                          onChange={e => setAdminNotes(prev => ({ ...prev, [agent.id]: e.target.value }))}
-                          className="bg-secondary border-border text-xs mb-2"
-                        />
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            disabled={processing === agent.id}
-                            onClick={() => handleAgentRequest(agent.id, 'approved')}
-                            className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs"
-                          >
-                            <CheckCircle className="w-3.5 h-3.5 mr-1" /> Approve
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            disabled={processing === agent.id}
-                            onClick={() => handleAgentRequest(agent.id, 'rejected')}
-                            className="flex-1 text-xs"
-                          >
-                            <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
-                          </Button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {openPools.length > 0 && (
-            <div className="glass rounded-2xl p-6 mb-6">
-              <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">
-                Available Spots for Sale
-              </h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-                {openPools.map(pool => (
-                  <Link key={pool.id} to={`/pool/${pool.id}`} className="block hover:opacity-80 transition-opacity">
-                    <SpotsPieChart pool={pool} size={100} />
-                    <p className="text-center text-xs font-medium text-foreground mt-2 truncate">{pool.name}</p>
-                    <p className="text-center text-[10px] text-muted-foreground">{formatSDShort(pool.buy_in)}/spot</p>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="glass rounded-2xl p-6">
-            <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">
-              Manage Pools
-            </h2>
-            <div className="space-y-2">
-              {pools.map(pool => (
-                <motion.div
-                  key={pool.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="flex items-center justify-between bg-secondary/30 rounded-lg px-4 py-3"
-                >
-                  <Link to={`/pool/${pool.id}`} className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{pool.name}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {pool.members.length}/{pool.max_players} players · {formatSDShort(pool.total_pot)} pot · {pool.status}
-                    </p>
-                  </Link>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => deletePool(pool.id)}
-                    className="text-destructive hover:bg-destructive/10 shrink-0 ml-2"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </motion.div>
-              ))}
-              {pools.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-8">No pools yet</p>
+                  ))}
+                </div>
+              ) : (
+                <div className="glass rounded-2xl p-8 text-center">
+                  <Clock className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No pending transactions</p>
+                </div>
               )}
-            </div>
-          </div>
+            </TabsContent>
+
+            {/* USERS TAB - God Mode */}
+            <TabsContent value="users">
+              {viewingUser && viewedUser ? (
+                <div className="space-y-4">
+                  <Button variant="ghost" size="sm" onClick={() => setViewingUser(null)} className="text-xs text-muted-foreground">
+                    ← Back to all users
+                  </Button>
+                  <div className="glass rounded-2xl p-6 border border-primary/30">
+                    <div className="flex items-center gap-3 mb-4">
+                      <span className="text-3xl">{viewedUser.avatar_emoji}</span>
+                      <div>
+                        <p className="font-display text-lg font-bold text-foreground">{viewedUser.display_name}</p>
+                        <p className="text-[10px] text-muted-foreground">Joined {new Date(viewedUser.created_at).toLocaleDateString()}</p>
+                      </div>
+                      <div className="ml-auto text-right">
+                        <p className="font-display text-lg font-bold text-primary">{formatSD(viewedUser.balance)}</p>
+                        <p className="text-[10px] text-muted-foreground uppercase">Balance</p>
+                      </div>
+                    </div>
+
+                    {/* Quick balance edit */}
+                    <div className="flex gap-2 mb-4">
+                      <Input
+                        type="number"
+                        placeholder="Set new balance..."
+                        value={editingBalance === viewedUser.user_id ? newBalance : ''}
+                        onChange={e => { setEditingBalance(viewedUser.user_id); setNewBalance(e.target.value); }}
+                        className="bg-secondary border-border text-xs"
+                      />
+                      <Button
+                        size="sm"
+                        disabled={!newBalance || processing === viewedUser.user_id}
+                        onClick={() => handleSetBalance(viewedUser.user_id)}
+                        className="bg-primary text-primary-foreground text-xs"
+                      >
+                        <Save className="w-3.5 h-3.5 mr-1" /> Set
+                      </Button>
+                    </div>
+
+                    {/* User's pools */}
+                    {userPools.length > 0 && (
+                      <div className="mb-4">
+                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">Pools ({userPools.length})</h3>
+                        <div className="space-y-2">
+                          {userPools.map((m: any) => (
+                            <div key={m.id} className="flex items-center justify-between bg-secondary/30 rounded-lg px-3 py-2">
+                              <div>
+                                <p className="text-xs font-medium text-foreground">{m.pools?.name || 'Unknown'}</p>
+                                <p className="text-[10px] text-muted-foreground">Buy-in: {formatSD(m.buy_in)} · {m.pools?.status}</p>
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={processing === m.id}
+                                onClick={() => handleRemoveMember(m.id)}
+                                className="text-destructive hover:bg-destructive/10 text-xs"
+                              >
+                                <UserMinus className="w-3.5 h-3.5 mr-1" /> Remove
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* User's transactions */}
+                    {userTxs.length > 0 && (
+                      <div>
+                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">Recent Transactions</h3>
+                        <div className="space-y-1">
+                          {userTxs.map((tx: any) => (
+                            <div key={tx.id} className="flex items-center justify-between bg-secondary/30 rounded-lg px-3 py-2">
+                              <div className="flex items-center gap-2">
+                                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase ${
+                                  tx.status === 'approved' ? 'bg-green-500/20 text-green-500' :
+                                  tx.status === 'rejected' ? 'bg-destructive/20 text-destructive' :
+                                  'bg-yellow-500/20 text-yellow-500'
+                                }`}>{tx.status}</span>
+                                <p className="text-xs text-muted-foreground">{tx.type}</p>
+                              </div>
+                              <p className={`text-xs font-bold ${tx.type === 'deposit' ? 'text-green-500' : 'text-orange-500'}`}>
+                                {tx.type === 'deposit' ? '+' : '-'}{formatSD(tx.amount)}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {allUsers.map(u => (
+                    <div key={u.user_id} className="glass rounded-xl p-3 flex items-center justify-between">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-lg">{u.avatar_emoji}</span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{u.display_name}</p>
+                          <p className="text-[10px] text-muted-foreground">Joined {new Date(u.created_at).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {editingBalance === u.user_id ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              type="number"
+                              value={newBalance}
+                              onChange={e => setNewBalance(e.target.value)}
+                              className="w-24 h-7 bg-secondary border-border text-xs"
+                              autoFocus
+                            />
+                            <Button size="sm" className="h-7 px-2 text-xs" disabled={processing === u.user_id} onClick={() => handleSetBalance(u.user_id)}>
+                              <Save className="w-3 h-3" />
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setEditingBalance(null); setNewBalance(''); }}>
+                              <X className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            <span className="text-xs font-bold text-primary">{formatSD(u.balance)}</span>
+                            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => { setEditingBalance(u.user_id); setNewBalance(String(u.balance)); }}>
+                              <Edit3 className="w-3 h-3 text-muted-foreground" />
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => viewUserDetails(u.user_id)}>
+                              <Eye className="w-3 h-3 text-muted-foreground" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {allUsers.length === 0 && (
+                    <div className="glass rounded-2xl p-8 text-center">
+                      <Users className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                      <p className="text-sm text-muted-foreground">No users yet</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </TabsContent>
+
+            {/* POOLS TAB - Full control */}
+            <TabsContent value="pools">
+              {openPools.length > 0 && (
+                <div className="glass rounded-2xl p-6 mb-4">
+                  <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">
+                    Available Spots
+                  </h2>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                    {openPools.map(pool => (
+                      <Link key={pool.id} to={`/pool/${pool.id}`} className="block hover:opacity-80 transition-opacity">
+                        <SpotsPieChart pool={pool} size={100} />
+                        <p className="text-center text-xs font-medium text-foreground mt-2 truncate">{pool.name}</p>
+                        <p className="text-center text-[10px] text-muted-foreground">{formatSDShort(pool.buy_in)}/spot</p>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {pools.map(pool => (
+                  <div key={pool.id} className="glass rounded-xl p-4">
+                    {editingPool === pool.id ? (
+                      <div className="space-y-2">
+                        <Input
+                          value={poolEdits[pool.id]?.name ?? pool.name}
+                          onChange={e => setPoolEdits(prev => ({ ...prev, [pool.id]: { ...prev[pool.id], name: e.target.value } }))}
+                          className="bg-secondary border-border text-xs"
+                          placeholder="Pool name"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <select
+                            value={poolEdits[pool.id]?.status ?? pool.status}
+                            onChange={e => setPoolEdits(prev => ({ ...prev, [pool.id]: { ...prev[pool.id], status: e.target.value } }))}
+                            className="bg-secondary border border-border rounded-md text-xs px-3 py-2 text-foreground"
+                          >
+                            <option value="open">Open</option>
+                            <option value="active">Active</option>
+                            <option value="completed">Completed</option>
+                          </select>
+                          <Input
+                            type="number"
+                            value={poolEdits[pool.id]?.winnings ?? pool.winnings}
+                            onChange={e => setPoolEdits(prev => ({ ...prev, [pool.id]: { ...prev[pool.id], winnings: e.target.value } }))}
+                            className="bg-secondary border-border text-xs"
+                            placeholder="Winnings"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" disabled={processing === pool.id} onClick={() => handleUpdatePool(pool.id)} className="flex-1 text-xs bg-primary text-primary-foreground">
+                            <Save className="w-3.5 h-3.5 mr-1" /> Save
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setEditingPool(null); }} className="text-xs">
+                            <X className="w-3.5 h-3.5 mr-1" /> Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between">
+                        <Link to={`/pool/${pool.id}`} className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{pool.name}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {pool.members.length}/{pool.max_players} players · {formatSDShort(pool.total_pot)} pot · {pool.status}
+                          </p>
+                        </Link>
+                        <div className="flex gap-1 shrink-0 ml-2">
+                          <Button size="sm" variant="ghost" onClick={() => setEditingPool(pool.id)} className="h-7 px-2">
+                            <Edit3 className="w-3.5 h-3.5 text-muted-foreground" />
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => deletePool(pool.id)} className="h-7 px-2 text-destructive hover:bg-destructive/10">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {pools.length === 0 && (
+                  <div className="glass rounded-2xl p-8 text-center">
+                    <p className="text-sm text-muted-foreground">No pools yet</p>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            {/* AGENTS TAB */}
+            <TabsContent value="agents">
+              {agentRequests.length > 0 ? (
+                <div className="space-y-3">
+                  {agentRequests.map(agent => (
+                    <div key={agent.id} className="glass rounded-xl p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">{agent.profile?.avatar_emoji || '🎰'}</span>
+                          <div>
+                            <p className="text-sm font-medium text-foreground">{agent.name}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              By {agent.profile?.display_name || 'Unknown'} · {new Date(agent.created_at).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <span className={`text-[10px] font-semibold px-2 py-1 rounded-full uppercase ${
+                          agent.status === 'pending' ? 'bg-primary/20 text-primary' :
+                          agent.status === 'approved' ? 'bg-green-500/20 text-green-500' :
+                          'bg-destructive/20 text-destructive'
+                        }`}>{agent.status}</span>
+                      </div>
+                      {agent.status === 'pending' && (
+                        <>
+                          <Input
+                            placeholder="Admin notes (optional)"
+                            value={adminNotes[agent.id] || ''}
+                            onChange={e => setAdminNotes(prev => ({ ...prev, [agent.id]: e.target.value }))}
+                            className="bg-secondary border-border text-xs mb-2"
+                          />
+                          <div className="flex gap-2">
+                            <Button size="sm" disabled={processing === agent.id} onClick={() => handleAgentRequest(agent.id, 'approved')} className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs">
+                              <CheckCircle className="w-3.5 h-3.5 mr-1" /> Approve
+                            </Button>
+                            <Button size="sm" variant="destructive" disabled={processing === agent.id} onClick={() => handleAgentRequest(agent.id, 'rejected')} className="flex-1 text-xs">
+                              <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="glass rounded-2xl p-8 text-center">
+                  <ShieldCheck className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No agent requests</p>
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
         </motion.div>
       </div>
     </div>
