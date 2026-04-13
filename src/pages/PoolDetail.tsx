@@ -51,7 +51,7 @@ export default function PoolDetail() {
   const uploadScreenshot = async (file: File, type: 'start' | 'end') => {
     if (!user || !id) return;
     setUploading(true);
-    const filePath = `${id}/${type}-${Date.now()}.${file.name.split('.').pop()}`;
+    const filePath = `${user.id}/${id}-${type}-${Date.now()}.${file.name.split('.').pop()}`;
     const { error: uploadError } = await supabase.storage.from('screenshots').upload(filePath, file);
     if (uploadError) {
       toast.error('Upload failed: ' + uploadError.message);
