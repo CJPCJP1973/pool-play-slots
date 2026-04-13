@@ -588,11 +588,16 @@ export default function Admin() {
                             </p>
                           </div>
                         </div>
-                        <span className={`text-[10px] font-semibold px-2 py-1 rounded-full uppercase ${
-                          agent.status === 'pending' ? 'bg-primary/20 text-primary' :
-                          agent.status === 'approved' ? 'bg-green-500/20 text-green-500' :
-                          'bg-destructive/20 text-destructive'
-                        }`}>{agent.status}</span>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[10px] font-semibold px-2 py-1 rounded-full uppercase ${
+                            agent.status === 'pending' ? 'bg-primary/20 text-primary' :
+                            agent.status === 'approved' ? 'bg-green-500/20 text-green-500' :
+                            'bg-destructive/20 text-destructive'
+                          }`}>{agent.status}</span>
+                          <Button size="sm" variant="ghost" disabled={processing === agent.id} onClick={() => handleDeleteAgent(agent.id)} className="h-7 px-2 text-destructive hover:bg-destructive/10">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
                       </div>
                       {agent.status === 'pending' && (
                         <>
