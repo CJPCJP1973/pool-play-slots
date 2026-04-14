@@ -96,7 +96,7 @@ export default function Admin() {
     fetchAgentRequests();
     fetchAllUsers();
     fetchScreenshots();
-
+    fetchActivityLog();
     const channel = supabase
       .channel('admin-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
