@@ -131,6 +131,7 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          is_shadow_banned: boolean
           updated_at: string
           user_id: string
         }
@@ -140,6 +141,7 @@ export type Database = {
           created_at?: string
           display_name: string
           id?: string
+          is_shadow_banned?: boolean
           updated_at?: string
           user_id: string
         }
@@ -149,6 +151,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          is_shadow_banned?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -260,6 +263,10 @@ export type Database = {
       admin_remove_member: { Args: { _member_id: string }; Returns: undefined }
       admin_set_balance: {
         Args: { _new_balance: number; _user_id: string }
+        Returns: undefined
+      }
+      admin_toggle_shadow_ban: {
+        Args: { _banned: boolean; _user_id: string }
         Returns: undefined
       }
       has_role: {
