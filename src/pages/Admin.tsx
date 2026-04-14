@@ -7,8 +7,9 @@ import { formatSD, formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 import SpotsPieChart from '@/components/SpotsPieChart';
 import {
   Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle,
-  Clock, ShieldCheck, Crown, Eye, Edit3, UserMinus, Save, X
+  Clock, ShieldCheck, Crown, Eye, Edit3, UserMinus, Save, X, Camera, Ban
 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
