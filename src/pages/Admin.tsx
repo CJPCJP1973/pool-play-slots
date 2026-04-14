@@ -81,6 +81,7 @@ export default function Admin() {
     if (!isAdmin) return;
     fetchPendingTransactions();
     fetchAgentRequests();
+    fetchAllUsers();
     fetchScreenshots();
 
     const channel = supabase
