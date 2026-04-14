@@ -88,6 +88,7 @@ export default function Admin() {
   const [editingPool, setEditingPool] = useState<string | null>(null);
   const [poolEdits, setPoolEdits] = useState<Record<string, any>>({});
   const [screenshots, setScreenshots] = useState<ScreenshotRecord[]>([]);
+  const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
 
   useEffect(() => {
     if (!isAdmin) return;
