@@ -43,6 +43,18 @@ interface UserProfile {
   avatar_emoji: string;
   balance: number;
   created_at: string;
+  is_shadow_banned?: boolean;
+}
+
+interface ScreenshotRecord {
+  id: string;
+  pool_id: string;
+  image_url: string;
+  type: string;
+  uploaded_by: string;
+  created_at: string;
+  pool_name?: string;
+  uploader_name?: string;
 }
 
 export default function Admin() {
