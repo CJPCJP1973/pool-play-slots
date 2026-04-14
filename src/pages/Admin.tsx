@@ -350,7 +350,7 @@ export default function Admin() {
           </div>
 
           <Tabs defaultValue="transactions" className="w-full">
-            <TabsList className="w-full grid grid-cols-6 mb-4">
+            <TabsList className="w-full grid grid-cols-7 mb-4">
               <TabsTrigger value="transactions" className="text-[10px]">
                 💸 Txns {pendingTxs.length > 0 && `(${pendingTxs.length})`}
               </TabsTrigger>
@@ -359,6 +359,7 @@ export default function Admin() {
               <TabsTrigger value="agents" className="text-[10px]">🤖 Agents</TabsTrigger>
               <TabsTrigger value="screenshots" className="text-[10px]">📸 Screens</TabsTrigger>
               <TabsTrigger value="bans" className="text-[10px]">🚫 Bans</TabsTrigger>
+              <TabsTrigger value="activity" className="text-[10px]">📋 Log</TabsTrigger>
             </TabsList>
 
             {/* TRANSACTIONS TAB */}
