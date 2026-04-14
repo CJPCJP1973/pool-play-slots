@@ -58,6 +58,17 @@ interface ScreenshotRecord {
   uploader_name?: string;
 }
 
+interface ActivityLogEntry {
+  id: string;
+  admin_id: string;
+  action: string;
+  target_user_id: string | null;
+  details: any;
+  created_at: string;
+  admin_name?: string;
+  target_name?: string;
+}
+
 export default function Admin() {
   const { pools, deletePool } = usePool();
   const { isAdmin, loading, user } = useAuth();
