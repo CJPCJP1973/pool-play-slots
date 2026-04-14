@@ -181,6 +181,27 @@ export default function Admin() {
     }
   }
 
+  async function fetchActivityLog() {
+    const { data } = await supabase
+      .from('admin_activity_log')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (data) {
+      const userIds = [...new Set([...data.map(a => a.admin_id), ...data.filter(a => a.target_user_id).map(a => a.target_user_id as string)])];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, display_name')
+        .in('user_id', userIds);
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p.display_name]));
+      setActivityLog(data.map(a => ({
+        ...a,
+        admin_name: profileMap.get(a.admin_id) || 'Unknown',
+        target_name: a.target_user_id ? profileMap.get(a.target_user_id) || 'Unknown' : null,
+      })));
+    }
+  }
+
   async function handleToggleShadowBan(userId: string, banned: boolean) {
     setProcessing(userId);
     const { error } = await supabase.rpc('admin_toggle_shadow_ban', { _user_id: userId, _banned: banned });
