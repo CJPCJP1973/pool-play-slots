@@ -7,8 +7,9 @@ import { formatSD, formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 import SpotsPieChart from '@/components/SpotsPieChart';
 import {
   Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle,
-  Clock, ShieldCheck, Crown, Eye, Edit3, UserMinus, Save, X
+  Clock, ShieldCheck, Crown, Eye, Edit3, UserMinus, Save, X, Camera, Ban
 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -42,6 +43,18 @@ interface UserProfile {
   avatar_emoji: string;
   balance: number;
   created_at: string;
+  is_shadow_banned?: boolean;
+}
+
+interface ScreenshotRecord {
+  id: string;
+  pool_id: string;
+  image_url: string;
+  type: string;
+  uploaded_by: string;
+  created_at: string;
+  pool_name?: string;
+  uploader_name?: string;
 }
 
 export default function Admin() {
@@ -62,12 +75,14 @@ export default function Admin() {
   const [userTxs, setUserTxs] = useState<any[]>([]);
   const [editingPool, setEditingPool] = useState<string | null>(null);
   const [poolEdits, setPoolEdits] = useState<Record<string, any>>({});
+  const [screenshots, setScreenshots] = useState<ScreenshotRecord[]>([]);
 
   useEffect(() => {
     if (!isAdmin) return;
     fetchPendingTransactions();
     fetchAgentRequests();
     fetchAllUsers();
+    fetchScreenshots();
 
     const channel = supabase
       .channel('admin-realtime')
@@ -125,9 +140,40 @@ export default function Admin() {
   async function fetchAllUsers() {
     const { data } = await supabase
       .from('profiles')
-      .select('user_id, display_name, avatar_emoji, balance, created_at')
+      .select('user_id, display_name, avatar_emoji, balance, created_at, is_shadow_banned')
       .order('created_at', { ascending: false });
-    if (data) setAllUsers(data);
+    if (data) setAllUsers(data as UserProfile[]);
+  }
+
+  async function fetchScreenshots() {
+    const { data } = await supabase
+      .from('session_screenshots')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (data) {
+      const poolIds = [...new Set(data.map(s => s.pool_id))];
+      const userIds = [...new Set(data.map(s => s.uploaded_by))];
+      const [{ data: poolsData }, { data: profilesData }] = await Promise.all([
+        supabase.from('pools').select('id, name').in('id', poolIds),
+        supabase.from('profiles').select('user_id, display_name').in('user_id', userIds),
+      ]);
+      const poolMap = new Map(poolsData?.map(p => [p.id, p.name]));
+      const profileMap = new Map(profilesData?.map(p => [p.user_id, p.display_name]));
+      setScreenshots(data.map(s => ({
+        ...s,
+        pool_name: poolMap.get(s.pool_id) || 'Unknown',
+        uploader_name: profileMap.get(s.uploaded_by) || 'Unknown',
+      })));
+    }
+  }
+
+  async function handleToggleShadowBan(userId: string, banned: boolean) {
+    setProcessing(userId);
+    const { error } = await supabase.rpc('admin_toggle_shadow_ban', { _user_id: userId, _banned: banned });
+    if (error) toast.error(error.message);
+    else { toast.success(banned ? 'User shadow banned!' : 'Shadow ban removed!'); fetchAllUsers(); }
+    setProcessing(null);
   }
 
   async function handleTransaction(txId: string, action: 'approved' | 'rejected') {
@@ -270,13 +316,15 @@ export default function Admin() {
           </div>
 
           <Tabs defaultValue="transactions" className="w-full">
-            <TabsList className="w-full grid grid-cols-4 mb-4">
-              <TabsTrigger value="transactions" className="text-xs">
+            <TabsList className="w-full grid grid-cols-6 mb-4">
+              <TabsTrigger value="transactions" className="text-[10px]">
                 💸 Txns {pendingTxs.length > 0 && `(${pendingTxs.length})`}
               </TabsTrigger>
-              <TabsTrigger value="users" className="text-xs">👥 Users</TabsTrigger>
-              <TabsTrigger value="pools" className="text-xs">🎰 Pools</TabsTrigger>
-              <TabsTrigger value="agents" className="text-xs">🤖 Agents</TabsTrigger>
+              <TabsTrigger value="users" className="text-[10px]">👥 Users</TabsTrigger>
+              <TabsTrigger value="pools" className="text-[10px]">🎰 Pools</TabsTrigger>
+              <TabsTrigger value="agents" className="text-[10px]">🤖 Agents</TabsTrigger>
+              <TabsTrigger value="screenshots" className="text-[10px]">📸 Screens</TabsTrigger>
+              <TabsTrigger value="bans" className="text-[10px]">🚫 Bans</TabsTrigger>
             </TabsList>
 
             {/* TRANSACTIONS TAB */}
@@ -626,6 +674,74 @@ export default function Admin() {
                   <p className="text-sm text-muted-foreground">No agent requests</p>
                 </div>
               )}
+            </TabsContent>
+
+            {/* SCREENSHOTS TAB */}
+            <TabsContent value="screenshots">
+              {screenshots.length > 0 ? (
+                <div className="space-y-3">
+                  {screenshots.map(ss => (
+                    <div key={ss.id} className="glass rounded-xl p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{ss.pool_name}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            By {ss.uploader_name} · {new Date(ss.created_at).toLocaleString()}
+                          </p>
+                        </div>
+                        <span className={`text-[10px] font-semibold px-2 py-1 rounded-full uppercase ${
+                          ss.type === 'start' ? 'bg-primary/20 text-primary' : 'bg-green-500/20 text-green-500'
+                        }`}>{ss.type}</span>
+                      </div>
+                      <a href={ss.image_url} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={ss.image_url}
+                          alt={`${ss.type} screenshot`}
+                          className="w-full rounded-lg border border-border max-h-64 object-contain bg-secondary"
+                        />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="glass rounded-2xl p-8 text-center">
+                  <Camera className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No screenshots yet</p>
+                </div>
+              )}
+            </TabsContent>
+
+            {/* SHADOW BAN TAB */}
+            <TabsContent value="bans">
+              <div className="space-y-2">
+                {allUsers.map(u => (
+                  <div key={u.user_id} className="glass rounded-xl p-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-lg">{u.avatar_emoji}</span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">{u.display_name}</p>
+                        <p className="text-[10px] text-muted-foreground">{formatSD(u.balance)}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {u.is_shadow_banned && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-destructive/20 text-destructive uppercase">banned</span>
+                      )}
+                      <Switch
+                        checked={!!u.is_shadow_banned}
+                        disabled={processing === u.user_id}
+                        onCheckedChange={(checked) => handleToggleShadowBan(u.user_id, checked)}
+                      />
+                    </div>
+                  </div>
+                ))}
+                {allUsers.length === 0 && (
+                  <div className="glass rounded-2xl p-8 text-center">
+                    <Ban className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">No users yet</p>
+                  </div>
+                )}
+              </div>
             </TabsContent>
           </Tabs>
         </motion.div>
