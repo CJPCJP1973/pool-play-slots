@@ -7,7 +7,8 @@ import { formatSD, formatSDShort, CURRENCY_NAME } from '@/lib/currency';
 import SpotsPieChart from '@/components/SpotsPieChart';
 import {
   Shield, Users, DollarSign, Trash2, TrendingUp, CheckCircle, XCircle,
-  Clock, ShieldCheck, Crown, Eye, Edit3, UserMinus, Save, X, Camera, Ban
+  Clock, ShieldCheck, Crown, Eye, Edit3, UserMinus, Save, X, Camera, Ban,
+  ScrollText, ArrowDownCircle, ArrowUpCircle
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,17 @@ interface ScreenshotRecord {
   uploader_name?: string;
 }
 
+interface ActivityLogEntry {
+  id: string;
+  admin_id: string;
+  action: string;
+  target_user_id: string | null;
+  details: any;
+  created_at: string;
+  admin_name?: string;
+  target_name?: string;
+}
+
 export default function Admin() {
   const { pools, deletePool } = usePool();
   const { isAdmin, loading, user } = useAuth();
@@ -76,6 +88,7 @@ export default function Admin() {
   const [editingPool, setEditingPool] = useState<string | null>(null);
   const [poolEdits, setPoolEdits] = useState<Record<string, any>>({});
   const [screenshots, setScreenshots] = useState<ScreenshotRecord[]>([]);
+  const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -83,7 +96,7 @@ export default function Admin() {
     fetchAgentRequests();
     fetchAllUsers();
     fetchScreenshots();
-
+    fetchActivityLog();
     const channel = supabase
       .channel('admin-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
@@ -164,6 +177,27 @@ export default function Admin() {
         ...s,
         pool_name: poolMap.get(s.pool_id) || 'Unknown',
         uploader_name: profileMap.get(s.uploaded_by) || 'Unknown',
+      })));
+    }
+  }
+
+  async function fetchActivityLog() {
+    const { data } = await supabase
+      .from('admin_activity_log')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (data) {
+      const userIds = [...new Set([...data.map(a => a.admin_id), ...data.filter(a => a.target_user_id).map(a => a.target_user_id as string)])];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, display_name')
+        .in('user_id', userIds);
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p.display_name]));
+      setActivityLog(data.map(a => ({
+        ...a,
+        admin_name: profileMap.get(a.admin_id) || 'Unknown',
+        target_name: a.target_user_id ? profileMap.get(a.target_user_id) || 'Unknown' : null,
       })));
     }
   }
@@ -316,7 +350,7 @@ export default function Admin() {
           </div>
 
           <Tabs defaultValue="transactions" className="w-full">
-            <TabsList className="w-full grid grid-cols-6 mb-4">
+            <TabsList className="w-full grid grid-cols-7 mb-4">
               <TabsTrigger value="transactions" className="text-[10px]">
                 💸 Txns {pendingTxs.length > 0 && `(${pendingTxs.length})`}
               </TabsTrigger>
@@ -325,6 +359,7 @@ export default function Admin() {
               <TabsTrigger value="agents" className="text-[10px]">🤖 Agents</TabsTrigger>
               <TabsTrigger value="screenshots" className="text-[10px]">📸 Screens</TabsTrigger>
               <TabsTrigger value="bans" className="text-[10px]">🚫 Bans</TabsTrigger>
+              <TabsTrigger value="activity" className="text-[10px]">📋 Log</TabsTrigger>
             </TabsList>
 
             {/* TRANSACTIONS TAB */}
@@ -742,6 +777,86 @@ export default function Admin() {
                   </div>
                 )}
               </div>
+            </TabsContent>
+
+            {/* ACTIVITY LOG TAB */}
+            <TabsContent value="activity">
+              {/* Totals */}
+              {(() => {
+                const totalIn = activityLog
+                  .filter(a => a.action === 'deposit_approved')
+                  .reduce((s, a) => s + (Number(a.details?.amount) || 0), 0);
+                const totalOut = activityLog
+                  .filter(a => a.action === 'withdrawal_approved')
+                  .reduce((s, a) => s + (Number(a.details?.amount) || 0), 0);
+                return (
+                  <div className="grid grid-cols-2 gap-3 mb-4">
+                    <div className="glass rounded-xl p-4 text-center border border-green-500/20">
+                      <ArrowDownCircle className="w-4 h-4 text-green-500 mx-auto mb-1" />
+                      <p className="font-display text-lg font-bold text-green-500">{formatSD(totalIn)}</p>
+                      <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Total $ In</p>
+                    </div>
+                    <div className="glass rounded-xl p-4 text-center border border-orange-500/20">
+                      <ArrowUpCircle className="w-4 h-4 text-orange-500 mx-auto mb-1" />
+                      <p className="font-display text-lg font-bold text-orange-500">{formatSD(totalOut)}</p>
+                      <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Total $ Out</p>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {activityLog.length > 0 ? (
+                <div className="space-y-2">
+                  {activityLog.map(entry => {
+                    const actionLabels: Record<string, { label: string; emoji: string }> = {
+                      balance_change: { label: 'Balance Change', emoji: '💰' },
+                      shadow_ban: { label: 'Shadow Banned', emoji: '🚫' },
+                      shadow_unban: { label: 'Unbanned', emoji: '✅' },
+                      remove_member: { label: 'Removed Member', emoji: '👤' },
+                      deposit_approved: { label: 'Deposit Approved', emoji: '💵' },
+                      deposit_rejected: { label: 'Deposit Rejected', emoji: '❌' },
+                      withdrawal_approved: { label: 'Withdrawal Approved', emoji: '💸' },
+                      withdrawal_rejected: { label: 'Withdrawal Rejected', emoji: '🚫' },
+                    };
+                    const info = actionLabels[entry.action] || { label: entry.action, emoji: '📝' };
+                    return (
+                      <div key={entry.id} className="glass rounded-xl p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-base">{info.emoji}</span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-foreground">{info.label}</p>
+                              {entry.target_name && (
+                                <p className="text-[10px] text-muted-foreground">Target: <span className="text-foreground">{entry.target_name}</span></p>
+                              )}
+                              {entry.details?.old_balance !== undefined && (
+                                <p className="text-[10px] text-muted-foreground">
+                                  {formatSD(entry.details.old_balance)} → {formatSD(entry.details.new_balance)}
+                                </p>
+                              )}
+                              {entry.details?.amount !== undefined && (
+                                <p className="text-[10px] text-muted-foreground">Amount: {formatSD(entry.details.amount)}</p>
+                              )}
+                              {entry.details?.refund !== undefined && (
+                                <p className="text-[10px] text-muted-foreground">Refund: {formatSD(entry.details.refund)}</p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-[10px] text-muted-foreground">{entry.admin_name}</p>
+                            <p className="text-[9px] text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="glass rounded-2xl p-8 text-center">
+                  <ScrollText className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No activity logged yet</p>
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </motion.div>
