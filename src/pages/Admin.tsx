@@ -81,7 +81,7 @@ export default function Admin() {
     if (!isAdmin) return;
     fetchPendingTransactions();
     fetchAgentRequests();
-    fetchAllUsers();
+    fetchScreenshots();
 
     const channel = supabase
       .channel('admin-realtime')
@@ -139,9 +139,40 @@ export default function Admin() {
   async function fetchAllUsers() {
     const { data } = await supabase
       .from('profiles')
-      .select('user_id, display_name, avatar_emoji, balance, created_at')
+      .select('user_id, display_name, avatar_emoji, balance, created_at, is_shadow_banned')
       .order('created_at', { ascending: false });
-    if (data) setAllUsers(data);
+    if (data) setAllUsers(data as UserProfile[]);
+  }
+
+  async function fetchScreenshots() {
+    const { data } = await supabase
+      .from('session_screenshots')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (data) {
+      const poolIds = [...new Set(data.map(s => s.pool_id))];
+      const userIds = [...new Set(data.map(s => s.uploaded_by))];
+      const [{ data: poolsData }, { data: profilesData }] = await Promise.all([
+        supabase.from('pools').select('id, name').in('id', poolIds),
+        supabase.from('profiles').select('user_id, display_name').in('user_id', userIds),
+      ]);
+      const poolMap = new Map(poolsData?.map(p => [p.id, p.name]));
+      const profileMap = new Map(profilesData?.map(p => [p.user_id, p.display_name]));
+      setScreenshots(data.map(s => ({
+        ...s,
+        pool_name: poolMap.get(s.pool_id) || 'Unknown',
+        uploader_name: profileMap.get(s.uploaded_by) || 'Unknown',
+      })));
+    }
+  }
+
+  async function handleToggleShadowBan(userId: string, banned: boolean) {
+    setProcessing(userId);
+    const { error } = await supabase.rpc('admin_toggle_shadow_ban', { _user_id: userId, _banned: banned });
+    if (error) toast.error(error.message);
+    else { toast.success(banned ? 'User shadow banned!' : 'Shadow ban removed!'); fetchAllUsers(); }
+    setProcessing(null);
   }
 
   async function handleTransaction(txId: string, action: 'approved' | 'rejected') {
