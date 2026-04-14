@@ -674,6 +674,74 @@ export default function Admin() {
                 </div>
               )}
             </TabsContent>
+
+            {/* SCREENSHOTS TAB */}
+            <TabsContent value="screenshots">
+              {screenshots.length > 0 ? (
+                <div className="space-y-3">
+                  {screenshots.map(ss => (
+                    <div key={ss.id} className="glass rounded-xl p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{ss.pool_name}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            By {ss.uploader_name} · {new Date(ss.created_at).toLocaleString()}
+                          </p>
+                        </div>
+                        <span className={`text-[10px] font-semibold px-2 py-1 rounded-full uppercase ${
+                          ss.type === 'start' ? 'bg-primary/20 text-primary' : 'bg-green-500/20 text-green-500'
+                        }`}>{ss.type}</span>
+                      </div>
+                      <a href={ss.image_url} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={ss.image_url}
+                          alt={`${ss.type} screenshot`}
+                          className="w-full rounded-lg border border-border max-h-64 object-contain bg-secondary"
+                        />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="glass rounded-2xl p-8 text-center">
+                  <Camera className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No screenshots yet</p>
+                </div>
+              )}
+            </TabsContent>
+
+            {/* SHADOW BAN TAB */}
+            <TabsContent value="bans">
+              <div className="space-y-2">
+                {allUsers.map(u => (
+                  <div key={u.user_id} className="glass rounded-xl p-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-lg">{u.avatar_emoji}</span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">{u.display_name}</p>
+                        <p className="text-[10px] text-muted-foreground">{formatSD(u.balance)}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {u.is_shadow_banned && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-destructive/20 text-destructive uppercase">banned</span>
+                      )}
+                      <Switch
+                        checked={!!u.is_shadow_banned}
+                        disabled={processing === u.user_id}
+                        onCheckedChange={(checked) => handleToggleShadowBan(u.user_id, checked)}
+                      />
+                    </div>
+                  </div>
+                ))}
+                {allUsers.length === 0 && (
+                  <div className="glass rounded-2xl p-8 text-center">
+                    <Ban className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">No users yet</p>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
           </Tabs>
         </motion.div>
       </div>
