@@ -28,6 +28,9 @@ export default function PoolDetail() {
   const [uploading, setUploading] = useState(false);
   const startFileRef = useRef<HTMLInputElement>(null);
   const endFileRef = useRef<HTMLInputElement>(null);
+  const [editingDesc, setEditingDesc] = useState(false);
+  const [descDraft, setDescDraft] = useState('');
+  const [savingDesc, setSavingDesc] = useState(false);
 
   useEffect(() => {
     if (!id) return;
