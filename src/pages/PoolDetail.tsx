@@ -24,7 +24,7 @@ export default function PoolDetail() {
   const [sessionBalance, setSessionBalance] = useState(0);
   const [spinCount, setSpinCount] = useState(0);
   const [lastResult, setLastResult] = useState<string | null>(null);
-  const [screenshots, setScreenshots] = useState<{ type: string; image_url: string; created_at: string }[]>([]);
+  const [screenshots, setScreenshots] = useState<{ type: string; image_url: string; signed_url: string; created_at: string }[]>([]);
   const [uploading, setUploading] = useState(false);
   const startFileRef = useRef<HTMLInputElement>(null);
   const endFileRef = useRef<HTMLInputElement>(null);
@@ -40,7 +40,16 @@ export default function PoolDetail() {
         .select('type, image_url, created_at')
         .eq('pool_id', id)
         .order('created_at', { ascending: true }) as { data: any[] | null };
-      if (data) setScreenshots(data);
+      if (!data) return;
+      // Resolve each stored value (path or legacy public URL) to a fresh signed URL
+      const resolved = await Promise.all(data.map(async (s: any) => {
+        const marker = '/screenshots/';
+        const idx = s.image_url.indexOf(marker);
+        const path = idx >= 0 ? s.image_url.slice(idx + marker.length) : s.image_url;
+        const { data: signed } = await supabase.storage.from('screenshots').createSignedUrl(path, 3600);
+        return { ...s, signed_url: signed?.signedUrl ?? '' };
+      }));
+      setScreenshots(resolved);
     }
     loadScreenshots();
 
@@ -62,12 +71,12 @@ export default function PoolDetail() {
       setUploading(false);
       return;
     }
-    const { data: urlData } = supabase.storage.from('screenshots').getPublicUrl(filePath);
+    // Store the storage path; signed URLs are generated on read
     await supabase.from('session_screenshots').insert({
       pool_id: id,
       uploaded_by: user.id,
       type,
-      image_url: urlData.publicUrl,
+      image_url: filePath,
     } as any);
     toast.success(`${type === 'start' ? 'Start' : 'End'} screenshot uploaded!`);
     setUploading(false);
