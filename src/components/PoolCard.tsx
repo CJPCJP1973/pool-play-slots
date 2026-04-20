@@ -60,8 +60,8 @@ export default function PoolCard({ pool, index }: PoolCardProps) {
             <div className="flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-primary" />
               <div>
-                <p className="text-xs text-muted-foreground">Pot</p>
-                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.total_pot)}</p>
+                <p className="text-xs text-muted-foreground">Share</p>
+                <p className="text-sm font-semibold text-foreground">{formatSDShort(pool.buy_in)}</p>
               </div>
             </div>
           </div>
