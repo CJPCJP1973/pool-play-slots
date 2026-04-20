@@ -352,12 +352,39 @@ export default function Admin() {
               { icon: TrendingUp, label: 'Total Winnings', value: formatSDShort(totalWinnings) },
               { icon: Shield, label: 'Total Pools', value: pools.length },
             ].map(stat => (
+          {/* Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+            {[
+              { icon: DollarSign, label: `Volume (${CURRENCY_NAME})`, value: formatSDShort(totalVolume) },
+              { icon: Users, label: 'Total Players', value: allUsers.length },
+              { icon: TrendingUp, label: 'Total Winnings', value: formatSDShort(totalWinnings) },
+              { icon: Shield, label: 'Total Pools', value: pools.length },
+            ].map(stat => (
               <div key={stat.label} className="glass rounded-xl p-4 text-center">
                 <stat.icon className="w-4 h-4 text-primary mx-auto mb-2" />
                 <p className="font-display text-lg font-bold text-foreground">{stat.value}</p>
                 <p className="text-[9px] text-muted-foreground uppercase tracking-wider">{stat.label}</p>
               </div>
             ))}
+          </div>
+
+          {/* Financial totals */}
+          <div className="grid grid-cols-3 gap-3 mb-6">
+            <div className="glass rounded-xl p-4 text-center border border-green-500/20">
+              <ArrowDownCircle className="w-4 h-4 text-green-500 mx-auto mb-1" />
+              <p className="font-display text-lg font-bold text-green-500">{formatSDShort(totalIn)}</p>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Total $ In</p>
+            </div>
+            <div className="glass rounded-xl p-4 text-center border border-orange-500/20">
+              <ArrowUpCircle className="w-4 h-4 text-orange-500 mx-auto mb-1" />
+              <p className="font-display text-lg font-bold text-orange-500">{formatSDShort(totalOut)}</p>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Total $ Out</p>
+            </div>
+            <div className="glass rounded-xl p-4 text-center border border-primary/30">
+              <Crown className="w-4 h-4 text-primary mx-auto mb-1" />
+              <p className="font-display text-lg font-bold text-primary">{formatSDShort(totalRake)}</p>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Rake (5%)</p>
+            </div>
           </div>
 
           <Tabs defaultValue="transactions" className="w-full">
