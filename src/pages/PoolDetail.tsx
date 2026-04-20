@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 export default function PoolDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { pools, joinPool, startSession, endSession } = usePool();
+  const { pools, joinPool, startSession, endSession, updateDescription } = usePool();
   const { user, profile } = useAuth();
   const pool = pools.find(p => p.id === id);
 
