@@ -317,6 +317,17 @@ export default function Admin() {
   const openPools = pools.filter(p => p.status === 'open');
   const viewedUser = allUsers.find(u => u.user_id === viewingUser);
 
+  // Financial totals from activity log
+  const totalIn = activityLog
+    .filter(a => a.action === 'deposit_approved')
+    .reduce((s, a) => s + (Number(a.details?.amount) || 0), 0);
+  const totalOut = activityLog
+    .filter(a => a.action === 'withdrawal_approved')
+    .reduce((s, a) => s + (Number(a.details?.amount) || 0), 0);
+  const totalRake = activityLog
+    .filter(a => a.action === 'rake_collected')
+    .reduce((s, a) => s + (Number(a.details?.rake_amount) || 0), 0);
+
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
       <div className="container max-w-3xl mx-auto">
@@ -334,7 +345,7 @@ export default function Admin() {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
             {[
               { icon: DollarSign, label: `Volume (${CURRENCY_NAME})`, value: formatSDShort(totalVolume) },
               { icon: Users, label: 'Total Players', value: allUsers.length },
@@ -347,6 +358,25 @@ export default function Admin() {
                 <p className="text-[9px] text-muted-foreground uppercase tracking-wider">{stat.label}</p>
               </div>
             ))}
+          </div>
+
+          {/* Financial totals */}
+          <div className="grid grid-cols-3 gap-3 mb-6">
+            <div className="glass rounded-xl p-4 text-center border border-green-500/20">
+              <ArrowDownCircle className="w-4 h-4 text-green-500 mx-auto mb-1" />
+              <p className="font-display text-lg font-bold text-green-500">{formatSDShort(totalIn)}</p>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Total $ In</p>
+            </div>
+            <div className="glass rounded-xl p-4 text-center border border-orange-500/20">
+              <ArrowUpCircle className="w-4 h-4 text-orange-500 mx-auto mb-1" />
+              <p className="font-display text-lg font-bold text-orange-500">{formatSDShort(totalOut)}</p>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Total $ Out</p>
+            </div>
+            <div className="glass rounded-xl p-4 text-center border border-primary/30">
+              <Crown className="w-4 h-4 text-primary mx-auto mb-1" />
+              <p className="font-display text-lg font-bold text-primary">{formatSDShort(totalRake)}</p>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Rake (5%)</p>
+            </div>
           </div>
 
           <Tabs defaultValue="transactions" className="w-full">
@@ -781,30 +811,6 @@ export default function Admin() {
 
             {/* ACTIVITY LOG TAB */}
             <TabsContent value="activity">
-              {/* Totals */}
-              {(() => {
-                const totalIn = activityLog
-                  .filter(a => a.action === 'deposit_approved')
-                  .reduce((s, a) => s + (Number(a.details?.amount) || 0), 0);
-                const totalOut = activityLog
-                  .filter(a => a.action === 'withdrawal_approved')
-                  .reduce((s, a) => s + (Number(a.details?.amount) || 0), 0);
-                return (
-                  <div className="grid grid-cols-2 gap-3 mb-4">
-                    <div className="glass rounded-xl p-4 text-center border border-green-500/20">
-                      <ArrowDownCircle className="w-4 h-4 text-green-500 mx-auto mb-1" />
-                      <p className="font-display text-lg font-bold text-green-500">{formatSD(totalIn)}</p>
-                      <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Total $ In</p>
-                    </div>
-                    <div className="glass rounded-xl p-4 text-center border border-orange-500/20">
-                      <ArrowUpCircle className="w-4 h-4 text-orange-500 mx-auto mb-1" />
-                      <p className="font-display text-lg font-bold text-orange-500">{formatSD(totalOut)}</p>
-                      <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Total $ Out</p>
-                    </div>
-                  </div>
-                );
-              })()}
-
               {activityLog.length > 0 ? (
                 <div className="space-y-2">
                   {activityLog.map(entry => {
@@ -817,6 +823,7 @@ export default function Admin() {
                       deposit_rejected: { label: 'Deposit Rejected', emoji: '❌' },
                       withdrawal_approved: { label: 'Withdrawal Approved', emoji: '💸' },
                       withdrawal_rejected: { label: 'Withdrawal Rejected', emoji: '🚫' },
+                      rake_collected: { label: 'Rake Collected', emoji: '👑' },
                     };
                     const info = actionLabels[entry.action] || { label: entry.action, emoji: '📝' };
                     return (
