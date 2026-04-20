@@ -159,19 +159,19 @@ export default function PoolDetail() {
             </div>
 
             <div className="grid grid-cols-3 gap-4">
-              <div className="bg-secondary/50 rounded-xl p-3 text-center">
+              <div className="bg-primary/10 border border-primary/30 rounded-xl p-3 text-center">
                 <DollarSign className="w-4 h-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.buy_in)}</p>
-                <p className="text-[10px] text-muted-foreground uppercase">Buy-in</p>
+                <p className="text-lg font-bold text-primary">{formatSDShort(pool.buy_in)}</p>
+                <p className="text-[10px] text-primary/80 uppercase font-semibold">Share</p>
               </div>
               <div className="bg-secondary/50 rounded-xl p-3 text-center">
                 <Users className="w-4 h-4 text-primary mx-auto mb-1" />
                 <p className="text-lg font-bold text-foreground">{pool.members.length}/{pool.max_players}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Players</p>
               </div>
-              <div className="bg-secondary/50 rounded-xl p-3 text-center">
-                <Trophy className="w-4 h-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold text-foreground">{formatSDShort(pool.total_pot)}</p>
+              <div className="bg-secondary/30 rounded-xl p-3 text-center opacity-70">
+                <Trophy className="w-3.5 h-3.5 text-muted-foreground mx-auto mb-1" />
+                <p className="text-sm font-semibold text-muted-foreground">{formatSDShort(pool.total_pot)}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Total Pot</p>
               </div>
             </div>
