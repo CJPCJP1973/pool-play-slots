@@ -317,6 +317,17 @@ export default function Admin() {
   const openPools = pools.filter(p => p.status === 'open');
   const viewedUser = allUsers.find(u => u.user_id === viewingUser);
 
+  // Financial totals from activity log
+  const totalIn = activityLog
+    .filter(a => a.action === 'deposit_approved')
+    .reduce((s, a) => s + (Number(a.details?.amount) || 0), 0);
+  const totalOut = activityLog
+    .filter(a => a.action === 'withdrawal_approved')
+    .reduce((s, a) => s + (Number(a.details?.amount) || 0), 0);
+  const totalRake = activityLog
+    .filter(a => a.action === 'rake_collected')
+    .reduce((s, a) => s + (Number(a.details?.rake_amount) || 0), 0);
+
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
       <div className="container max-w-3xl mx-auto">
