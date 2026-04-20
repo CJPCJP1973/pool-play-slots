@@ -306,6 +306,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_pool_member: {
+        Args: { _pool_id: string; _user_id: string }
+        Returns: boolean
+      }
       join_pool: { Args: { _pool_id: string }; Returns: undefined }
       log_admin_action: {
         Args: { _action: string; _details?: Json; _target_user_id?: string }

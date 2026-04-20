@@ -24,7 +24,7 @@ export default function PoolDetail() {
   const [sessionBalance, setSessionBalance] = useState(0);
   const [spinCount, setSpinCount] = useState(0);
   const [lastResult, setLastResult] = useState<string | null>(null);
-  const [screenshots, setScreenshots] = useState<{ type: string; image_url: string; created_at: string }[]>([]);
+  const [screenshots, setScreenshots] = useState<{ type: string; image_url: string; signed_url: string; created_at: string }[]>([]);
   const [uploading, setUploading] = useState(false);
   const startFileRef = useRef<HTMLInputElement>(null);
   const endFileRef = useRef<HTMLInputElement>(null);
@@ -40,7 +40,16 @@ export default function PoolDetail() {
         .select('type, image_url, created_at')
         .eq('pool_id', id)
         .order('created_at', { ascending: true }) as { data: any[] | null };
-      if (data) setScreenshots(data);
+      if (!data) return;
+      // Resolve each stored value (path or legacy public URL) to a fresh signed URL
+      const resolved = await Promise.all(data.map(async (s: any) => {
+        const marker = '/screenshots/';
+        const idx = s.image_url.indexOf(marker);
+        const path = idx >= 0 ? s.image_url.slice(idx + marker.length) : s.image_url;
+        const { data: signed } = await supabase.storage.from('screenshots').createSignedUrl(path, 3600);
+        return { ...s, signed_url: signed?.signedUrl ?? '' };
+      }));
+      setScreenshots(resolved);
     }
     loadScreenshots();
 
@@ -62,12 +71,12 @@ export default function PoolDetail() {
       setUploading(false);
       return;
     }
-    const { data: urlData } = supabase.storage.from('screenshots').getPublicUrl(filePath);
+    // Store the storage path; signed URLs are generated on read
     await supabase.from('session_screenshots').insert({
       pool_id: id,
       uploaded_by: user.id,
       type,
-      image_url: urlData.publicUrl,
+      image_url: filePath,
     } as any);
     toast.success(`${type === 'start' ? 'Start' : 'End'} screenshot uploaded!`);
     setUploading(false);
@@ -350,7 +359,7 @@ export default function PoolDetail() {
                         </Button>
                       ) : (
                         <>
-                          <img src={screenshots.filter(s => s.type === 'end').slice(-1)[0]?.image_url} alt="End screenshot" className="rounded-lg max-h-32 border border-border" />
+                          <img src={screenshots.filter(s => s.type === 'end').slice(-1)[0]?.signed_url} alt="End screenshot" className="rounded-lg max-h-32 border border-border" />
                           <p className="text-[10px] text-green-500">✓ End screenshot uploaded</p>
                         </>
                       )}
@@ -394,7 +403,7 @@ export default function PoolDetail() {
               {screenshots.filter(s => s.type === 'start').length > 0 ? (
                 <div className="space-y-2">
                   {screenshots.filter(s => s.type === 'start').map((s, i) => (
-                    <img key={i} src={s.image_url} alt="Start screenshot" className="rounded-lg max-h-48 mx-auto border border-border" />
+                    <img key={i} src={s.signed_url} alt="Start screenshot" className="rounded-lg max-h-48 mx-auto border border-border" />
                   ))}
                   <p className="text-[10px] text-green-500">✓ Start screenshot verified</p>
                 </div>
@@ -478,8 +487,8 @@ export default function PoolDetail() {
                     <p className="text-[10px] text-muted-foreground uppercase font-semibold">
                       {s.type === 'start' ? '📸 Start' : '📸 End'}
                     </p>
-                    <a href={s.image_url} target="_blank" rel="noopener noreferrer">
-                      <img src={s.image_url} alt={`${s.type} screenshot`} className="rounded-lg border border-border w-full object-cover max-h-40 hover:opacity-80 transition-opacity" />
+                    <a href={s.signed_url} target="_blank" rel="noopener noreferrer">
+                      <img src={s.signed_url} alt={`${s.type} screenshot`} className="rounded-lg border border-border w-full object-cover max-h-40 hover:opacity-80 transition-opacity" />
                     </a>
                     <p className="text-[9px] text-muted-foreground">{new Date(s.created_at).toLocaleString()}</p>
                   </div>
