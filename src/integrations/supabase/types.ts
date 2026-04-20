@@ -109,6 +109,7 @@ export type Database = {
           buy_in: number
           created_at: string
           creator_id: string
+          description: string | null
           ended_at: string | null
           id: string
           max_players: number
@@ -124,6 +125,7 @@ export type Database = {
           buy_in: number
           created_at?: string
           creator_id: string
+          description?: string | null
           ended_at?: string | null
           id?: string
           max_players: number
@@ -139,6 +141,7 @@ export type Database = {
           buy_in?: number
           created_at?: string
           creator_id?: string
+          description?: string | null
           ended_at?: string | null
           id?: string
           max_players?: number

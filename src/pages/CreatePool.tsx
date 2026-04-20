@@ -8,8 +8,9 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DollarSign, Users, Sparkles, ShieldCheck, Globe } from 'lucide-react';
+import { DollarSign, Users, Sparkles, ShieldCheck, Globe, FileText } from 'lucide-react';
 
 const VERIFIED_AGENTS = [
   'Select Agent...',
@@ -42,6 +43,7 @@ export default function CreatePool() {
   const [maxPlayers, setMaxPlayers] = useState('');
   const [agent, setAgent] = useState('');
   const [provider, setProvider] = useState('');
+  const [description, setDescription] = useState('');
   const [showRequestAgent, setShowRequestAgent] = useState(false);
   const [newAgentName, setNewAgentName] = useState('');
   const [approvedAgents, setApprovedAgents] = useState<string[]>([]);
@@ -73,7 +75,7 @@ export default function CreatePool() {
     }
 
     const finalAgent = agent === '__request__' ? `Requested: ${newAgentName}` : agent;
-    const id = await createPool(name, Number(buyIn), Number(maxPlayers), finalAgent || undefined, provider || undefined);
+    const id = await createPool(name, Number(buyIn), Number(maxPlayers), finalAgent || undefined, provider || undefined, description || undefined);
     if (id) navigate(`/pool/${id}`);
   };
 
@@ -203,6 +205,22 @@ export default function CreatePool() {
                 />
               </div>
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description" className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-primary" />
+              Session Details (optional)
+            </Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={e => setDescription(e.target.value.slice(0, 500))}
+              placeholder="Bet amount per spin, target jackpot, rules, etc."
+              rows={3}
+              className="bg-secondary border-border focus:border-primary resize-none"
+            />
+            <p className="text-[10px] text-muted-foreground text-right">{description.length}/500</p>
           </div>
 
           <Button

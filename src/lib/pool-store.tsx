@@ -14,6 +14,7 @@ export interface PoolData {
   winnings: number;
   agent?: string | null;
   provider?: string | null;
+  description?: string | null;
   created_at: string;
   ended_at?: string | null;
   members: {
@@ -29,11 +30,12 @@ export interface PoolData {
 interface PoolState {
   pools: PoolData[];
   loading: boolean;
-  createPool: (name: string, buyIn: number, maxPlayers: number, agent?: string, provider?: string) => Promise<string | null>;
+  createPool: (name: string, buyIn: number, maxPlayers: number, agent?: string, provider?: string, description?: string) => Promise<string | null>;
   joinPool: (poolId: string) => Promise<void>;
   startSession: (poolId: string) => Promise<void>;
   endSession: (poolId: string, winnings: number) => Promise<void>;
   deletePool: (poolId: string) => Promise<void>;
+  updateDescription: (poolId: string, description: string) => Promise<void>;
   refreshPools: () => Promise<void>;
 }
 
@@ -101,12 +103,12 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     return () => { supabase.removeChannel(channel); };
   }, [fetchPools]);
 
-  const createPool = useCallback(async (name: string, buyIn: number, maxPlayers: number, agent?: string, provider?: string) => {
+  const createPool = useCallback(async (name: string, buyIn: number, maxPlayers: number, agent?: string, provider?: string, description?: string) => {
     if (!user) return null;
 
     const { data: pool, error } = await supabase
       .from('pools')
-      .insert({ name, buy_in: buyIn, max_players: maxPlayers, creator_id: user.id, total_pot: buyIn, agent: agent || null, provider: provider || null } as any)
+      .insert({ name, buy_in: buyIn, max_players: maxPlayers, creator_id: user.id, total_pot: buyIn, agent: agent || null, provider: provider || null, description: description?.trim() || null } as any)
       .select()
       .single();
 
@@ -146,8 +148,16 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     await supabase.from('pools').delete().eq('id', poolId);
   }, []);
 
+  const updateDescription = useCallback(async (poolId: string, description: string) => {
+    const { error } = await supabase
+      .from('pools')
+      .update({ description: description.trim() || null } as any)
+      .eq('id', poolId);
+    if (error) throw new Error(error.message);
+  }, []);
+
   return (
-    <PoolContext.Provider value={{ pools, loading, createPool, joinPool, startSession, endSession, deletePool, refreshPools: fetchPools }}>
+    <PoolContext.Provider value={{ pools, loading, createPool, joinPool, startSession, endSession, deletePool, updateDescription, refreshPools: fetchPools }}>
       {children}
     </PoolContext.Provider>
   );
