@@ -345,14 +345,6 @@ export default function Admin() {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            {[
-              { icon: DollarSign, label: `Volume (${CURRENCY_NAME})`, value: formatSDShort(totalVolume) },
-              { icon: Users, label: 'Total Players', value: allUsers.length },
-              { icon: TrendingUp, label: 'Total Winnings', value: formatSDShort(totalWinnings) },
-              { icon: Shield, label: 'Total Pools', value: pools.length },
-            ].map(stat => (
-          {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
             {[
               { icon: DollarSign, label: `Volume (${CURRENCY_NAME})`, value: formatSDShort(totalVolume) },
