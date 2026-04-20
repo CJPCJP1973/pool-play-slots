@@ -43,6 +43,7 @@ export default function CreatePool() {
   const [maxPlayers, setMaxPlayers] = useState('');
   const [agent, setAgent] = useState('');
   const [provider, setProvider] = useState('');
+  const [description, setDescription] = useState('');
   const [showRequestAgent, setShowRequestAgent] = useState(false);
   const [newAgentName, setNewAgentName] = useState('');
   const [approvedAgents, setApprovedAgents] = useState<string[]>([]);
