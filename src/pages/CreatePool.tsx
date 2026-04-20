@@ -75,7 +75,7 @@ export default function CreatePool() {
     }
 
     const finalAgent = agent === '__request__' ? `Requested: ${newAgentName}` : agent;
-    const id = await createPool(name, Number(buyIn), Number(maxPlayers), finalAgent || undefined, provider || undefined);
+    const id = await createPool(name, Number(buyIn), Number(maxPlayers), finalAgent || undefined, provider || undefined, description || undefined);
     if (id) navigate(`/pool/${id}`);
   };
 
