@@ -207,6 +207,22 @@ export default function CreatePool() {
             </div>
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="description" className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-primary" />
+              Session Details (optional)
+            </Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={e => setDescription(e.target.value.slice(0, 500))}
+              placeholder="Bet amount per spin, target jackpot, rules, etc."
+              rows={3}
+              className="bg-secondary border-border focus:border-primary resize-none"
+            />
+            <p className="text-[10px] text-muted-foreground text-right">{description.length}/500</p>
+          </div>
+
           <Button
             type="submit"
             disabled={!name || !buyIn || !maxPlayers}
