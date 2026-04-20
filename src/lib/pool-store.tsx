@@ -14,6 +14,7 @@ export interface PoolData {
   winnings: number;
   agent?: string | null;
   provider?: string | null;
+  description?: string | null;
   created_at: string;
   ended_at?: string | null;
   members: {
@@ -29,11 +30,12 @@ export interface PoolData {
 interface PoolState {
   pools: PoolData[];
   loading: boolean;
-  createPool: (name: string, buyIn: number, maxPlayers: number, agent?: string, provider?: string) => Promise<string | null>;
+  createPool: (name: string, buyIn: number, maxPlayers: number, agent?: string, provider?: string, description?: string) => Promise<string | null>;
   joinPool: (poolId: string) => Promise<void>;
   startSession: (poolId: string) => Promise<void>;
   endSession: (poolId: string, winnings: number) => Promise<void>;
   deletePool: (poolId: string) => Promise<void>;
+  updateDescription: (poolId: string, description: string) => Promise<void>;
   refreshPools: () => Promise<void>;
 }
 
