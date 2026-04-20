@@ -188,6 +188,70 @@ export default function PoolDetail() {
             )}
           </div>
 
+          {/* Description */}
+          {(() => {
+            const isCreator = user?.id === pool.creator_id;
+            const canEdit = isCreator && pool.status !== 'completed';
+            const desc = pool.description?.trim();
+            if (!desc && !canEdit) return null;
+            const handleSave = async () => {
+              setSavingDesc(true);
+              try {
+                await updateDescription(pool.id, descDraft);
+                toast.success('Session details updated');
+                setEditingDesc(false);
+              } catch (e: any) {
+                toast.error(e.message || 'Failed to update');
+              } finally {
+                setSavingDesc(false);
+              }
+            };
+            return (
+              <div className="glass rounded-2xl p-6 mb-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="font-display text-xs font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-primary" />
+                    Session Details
+                  </h2>
+                  {canEdit && !editingDesc && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => { setDescDraft(desc || ''); setEditingDesc(true); }}
+                      className="h-7 text-[10px] text-muted-foreground hover:text-foreground"
+                    >
+                      <Edit3 className="w-3 h-3 mr-1" /> {desc ? 'Edit' : 'Add'}
+                    </Button>
+                  )}
+                </div>
+                {editingDesc ? (
+                  <div className="space-y-2">
+                    <Textarea
+                      value={descDraft}
+                      onChange={e => setDescDraft(e.target.value.slice(0, 500))}
+                      placeholder="Bet amount per spin, target jackpot, rules, etc."
+                      rows={4}
+                      className="bg-secondary border-border focus:border-primary resize-none text-sm"
+                    />
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] text-muted-foreground">{descDraft.length}/500</p>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="ghost" disabled={savingDesc} onClick={() => setEditingDesc(false)} className="h-7 text-xs">
+                          <X className="w-3 h-3 mr-1" /> Cancel
+                        </Button>
+                        <Button size="sm" disabled={savingDesc} onClick={handleSave} className="h-7 text-xs bg-primary text-primary-foreground hover:bg-gold-glow">
+                          <Save className="w-3 h-3 mr-1" /> Save
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{desc}</p>
+                )}
+              </div>
+            );
+          })()}
+
           {/* Members */}
           <div className="glass rounded-2xl p-6 mb-4">
             <div className="flex items-center justify-between mb-4">
