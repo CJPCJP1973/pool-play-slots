@@ -6,9 +6,10 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import SlotMachine from '@/components/SlotMachine';
 import SpotsPieChart from '@/components/SpotsPieChart';
-import { Users, DollarSign, Trophy, ArrowLeft, ShieldCheck, Globe, Camera, ImageIcon } from 'lucide-react';
+import { Users, DollarSign, Trophy, ArrowLeft, ShieldCheck, Globe, Camera, ImageIcon, FileText, Edit3, Save, X } from 'lucide-react';
 import { formatSD, formatSDShort } from '@/lib/currency';
 import { toast } from 'sonner';
 
