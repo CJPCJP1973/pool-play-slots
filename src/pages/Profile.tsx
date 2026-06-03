@@ -69,6 +69,7 @@ export default function Profile() {
     <div className="min-h-screen pt-20 pb-10 px-4">
       <PageSEO title="Profile - Slotz Poolz" description="Update your display name and avatar emoji on Slotz Poolz. View your pool stats." />
       <div className="container max-w-lg mx-auto space-y-6">
+        <h1 className="sr-only">Your Profile</h1>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="glass border-border">
             <CardHeader className="text-center">

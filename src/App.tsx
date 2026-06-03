@@ -31,7 +31,7 @@ const App = () => (
           <BrowserRouter>
             <div className="flex flex-col min-h-screen">
               <Header />
-              <div className="flex-1">
+              <main className="flex-1">
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/create" element={<CreatePool />} />
@@ -45,7 +45,7 @@ const App = () => (
                   <Route path="/rules" element={<Rules />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
-              </div>
+              </main>
               <Footer />
             </div>
           </BrowserRouter>

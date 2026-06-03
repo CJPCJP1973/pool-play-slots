@@ -1,0 +1,16 @@
+# Slotz Poolz
+
+> Collaborative slots pool platform where players pool funds together, hit the slots, and split the winnings using SlotzDollarz (S$), pegged 1:1 with USD.
+
+Players join a pool created by another member, contribute their buy-in into escrow, and share proportionally in any net winnings from the session. Pool creators upload starting and ending balance screenshots to verify each session.
+
+## Pages
+
+- [Pools](/): Browse open, active, and completed pools and join one.
+- [Leaderboard](/leaderboard): Global player ranking by current balance and total pool winnings.
+- [Terms of Service](/terms): Eligibility, payments, and pool rules.
+- [Site Rules](/rules): Creating pools, joining, verification, and fair play.
+
+## Optional
+
+- [Sign in](/auth): Account access for existing members.
