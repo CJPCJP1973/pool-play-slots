@@ -28,24 +28,27 @@ export default function Index() {
           className="text-center mb-10"
         >
           <h1 className="font-display text-3xl md:text-4xl font-black text-gradient-gold tracking-wider mb-3">
-            SLOTS POOL
+            SLOTS POOL — Collaborative Slots &amp; Winnings
           </h1>
           <p className="text-muted-foreground max-w-md mx-auto text-sm">
             Pool your money with friends, hit the slots together, and split the winnings.
           </p>
 
-          <div className="flex justify-center gap-6 mt-6">
-            {[
-              { label: 'Pools', value: totalPools },
-              { label: 'Active', value: activePools },
-              { label: 'Volume', value: formatSDShort(totalVolume) },
-            ].map(stat => (
-              <div key={stat.label} className="text-center">
-                <p className="font-display text-lg font-bold text-foreground">{stat.value}</p>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{stat.label}</p>
-              </div>
-            ))}
-          </div>
+          <section aria-labelledby="stats-heading" className="mt-6">
+            <h2 id="stats-heading" className="sr-only">Platform stats</h2>
+            <div className="flex justify-center gap-6">
+              {[
+                { label: 'Pools', value: totalPools },
+                { label: 'Active', value: activePools },
+                { label: 'Volume', value: formatSDShort(totalVolume) },
+              ].map(stat => (
+                <div key={stat.label} className="text-center">
+                  <p className="font-display text-lg font-bold text-foreground">{stat.value}</p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+          </section>
         </motion.div>
 
         <div className="flex justify-center mb-6">
@@ -72,6 +75,7 @@ export default function Index() {
           ))}
         </div>
 
+        <h2 className="sr-only">Available pools</h2>
         <div className="grid gap-3">
           {loading ? (
             <div className="text-center py-16 glass rounded-2xl">

@@ -34,7 +34,7 @@ export default function Header() {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon" variant="ghost" className="text-muted-foreground">
+            <Button size="icon" variant="ghost" aria-label="Toggle menu" className="text-muted-foreground">
               <Menu className="w-5 h-5" />
             </Button>
           </DropdownMenuTrigger>

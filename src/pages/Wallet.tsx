@@ -115,6 +115,7 @@ export default function WalletPage() {
     <div className="min-h-screen pt-24 pb-12 px-4">
       <PageSEO title="Wallet - Slotz Poolz" description="Manage your SlotzDollarz wallet. Deposit funds via Cash App and request withdrawals securely." />
       <div className="container max-w-lg mx-auto">
+        <h1 className="sr-only">Wallet</h1>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           {/* Balance Card */}
           <div className="glass rounded-2xl p-6 mb-6 text-center">
