@@ -97,7 +97,6 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     const channel = supabase
       .channel('pools-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pools' }, () => fetchPools())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_members' }, () => fetchPools())
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
