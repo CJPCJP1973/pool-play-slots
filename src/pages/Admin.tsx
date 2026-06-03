@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link, Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import PageSEO from '@/components/PageSEO';
 
 interface PendingTransaction {
   id: string;

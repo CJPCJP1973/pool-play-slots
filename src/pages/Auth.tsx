@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { lovable } from '@/integrations/lovable/index';
+import PageSEO from '@/components/PageSEO';
 
 export default function Auth() {
   const { signIn, signUp } = useAuth();

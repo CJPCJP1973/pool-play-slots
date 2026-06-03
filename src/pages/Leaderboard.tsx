@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { motion } from 'framer-motion';
 import { formatSD, CURRENCY_NAME } from '@/lib/currency';
 import { Trophy, TrendingUp, Wallet } from 'lucide-react';
+import PageSEO from '@/components/PageSEO';
 
 interface LeaderboardEntry {
   user_id: string;
@@ -88,6 +89,7 @@ export default function Leaderboard() {
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
+      <PageSEO title="Leaderboard - Slotz Poolz" description="See the top players on Slotz Poolz ranked by winnings and current balance." />
       <div className="container max-w-lg mx-auto">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center gap-3 mb-6">

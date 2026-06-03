@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { Plus, TrendingUp } from 'lucide-react';
 import { formatSDShort } from '@/lib/currency';
+import PageSEO from '@/components/PageSEO';
 
 export default function Index() {
   const { pools, loading } = usePool();
@@ -19,6 +20,7 @@ export default function Index() {
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
+      <PageSEO title="Slotz Poolz" description="Join Slotz Poolz to pool money with friends, hit the slots together, and split the winnings in our collaborative gameplay pools." />
       <div className="container max-w-3xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 30 }}

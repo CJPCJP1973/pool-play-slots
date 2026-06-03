@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { formatSD } from '@/lib/currency';
+import PageSEO from '@/components/PageSEO';
 
 const EMOJI_OPTIONS = [
   '🎰', '🃏', '🎲', '🎯', '💎', '🔥', '⚡', '🌟',
