@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link, Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import PageSEO from '@/components/PageSEO';
 
 interface PendingTransaction {
   id: string;
@@ -330,6 +331,7 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
+      <PageSEO title="Admin - Slotz Poolz" description="Admin dashboard for managing pools, transactions, agents, and user moderation." />
       <div className="container max-w-3xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center gap-3 mb-6">

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { formatSD, CURRENCY_SYMBOL, CURRENCY_NAME } from '@/lib/currency';
 import { Wallet as WalletIcon, ArrowDownCircle, ArrowUpCircle, Clock, CheckCircle, XCircle } from 'lucide-react';
+import PageSEO from '@/components/PageSEO';
 
 interface Transaction {
   id: string;
@@ -112,6 +113,7 @@ export default function WalletPage() {
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
+      <PageSEO title="Wallet - Slotz Poolz" description="Manage your SlotzDollarz wallet. Deposit funds via Cash App and request withdrawals securely." />
       <div className="container max-w-lg mx-auto">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           {/* Balance Card */}

@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { lovable } from '@/integrations/lovable/index';
+import PageSEO from '@/components/PageSEO';
 
 export default function Auth() {
   const { signIn, signUp } = useAuth();
@@ -78,6 +79,7 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4 flex items-center justify-center">
+      <PageSEO title="Sign In - Slotz Poolz" description="Sign in or create an account on Slotz Poolz to start joining slots pools and winning together." />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

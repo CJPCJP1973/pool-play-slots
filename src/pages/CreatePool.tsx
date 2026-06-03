@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DollarSign, Users, Sparkles, ShieldCheck, Globe, FileText } from 'lucide-react';
+import PageSEO from '@/components/PageSEO';
 
 const VERIFIED_AGENTS = [
   'Select Agent...',
@@ -81,6 +82,7 @@ export default function CreatePool() {
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
+      <PageSEO title="Create Pool - Slotz Poolz" description="Create a new slots pool. Set the buy-in, pick a verified agent, and invite friends to play together and split the winnings." />
       <div className="container max-w-lg mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

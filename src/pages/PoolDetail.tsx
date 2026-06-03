@@ -12,6 +12,7 @@ import SpotsPieChart from '@/components/SpotsPieChart';
 import { Users, DollarSign, Trophy, ArrowLeft, ShieldCheck, Globe, Camera, ImageIcon, FileText, Edit3, Save, X } from 'lucide-react';
 import { formatSD, formatSDShort } from '@/lib/currency';
 import { toast } from 'sonner';
+import PageSEO from '@/components/PageSEO';
 
 export default function PoolDetail() {
   const { id } = useParams<{ id: string }>();
@@ -133,6 +134,7 @@ export default function PoolDetail() {
 
   return (
     <div className="min-h-screen pt-24 pb-12 px-4">
+      <PageSEO title="Pool Details - Slotz Poolz" description="View pool details, join active sessions, track spins, and see winnings split among players." />
       <div className="container max-w-2xl mx-auto">
         <button onClick={() => navigate('/')} className="flex items-center gap-1 text-muted-foreground hover:text-foreground text-sm mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to Pools
